@@ -56,7 +56,7 @@ export default class TimePicker extends Control implements ISized {
 	private minuteEntries: ColumnEntry[] = [];
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * The time as a string, in <code>valueFormat</code>.

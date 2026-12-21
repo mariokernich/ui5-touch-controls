@@ -32,7 +32,7 @@ export default class RadioButtonGroup extends Control implements ISized {
 	private readonly wired = new WeakSet<RadioButton>();
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		defaultAggregation: "buttons",
 		properties: {
 			/**

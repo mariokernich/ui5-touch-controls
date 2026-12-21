@@ -18,7 +18,7 @@ export default {
 		},
 		sinon: false,
 		ui5: {
-			libs: ["sap.m", "ui5.touch.controls"],
+			libs: ["sap.m", "sap.ui.layout", "ui5.touch.controls"],
 			theme: "sap_horizon",
 			language: "en",
 			// the same switches as the test page and the demo

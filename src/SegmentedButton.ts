@@ -30,7 +30,7 @@ import { ISized, SizeMode } from "./library";
  */
 export default class SegmentedButton extends Control implements ISized {
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		defaultAggregation: "items",
 		properties: {
 			/**
@@ -101,6 +101,15 @@ export default class SegmentedButton extends Control implements ISized {
 	constructor(id?: string, settings?: $SegmentedButtonSettings);
 	constructor(id?: string, settings?: $SegmentedButtonSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * A form makes its content as wide as the cell it is in. The segments stay
+	 * as wide as their texts, like those of <code>sap.m.SegmentedButton</code>;
+	 * <code>width</code> spreads them over the cell.
+	 */
+	getFormDoNotAdjustWidth(): boolean {
+		return true;
 	}
 
 	static renderer = {

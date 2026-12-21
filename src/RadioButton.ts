@@ -50,7 +50,7 @@ export default class RadioButton extends Control implements ISized {
 	private static readonly instances = new Set<RadioButton>();
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * Whether the radio button is selected.
@@ -134,6 +134,15 @@ export default class RadioButton extends Control implements ISized {
 
 	exit(): void {
 		RadioButton.instances.delete(this);
+	}
+
+	/**
+	 * A form makes its content as wide as the cell it is in. A radio button
+	 * without a text is nothing but its circle and keeps its width, like
+	 * <code>sap.m.RadioButton</code>.
+	 */
+	getFormDoNotAdjustWidth(): boolean {
+		return !this.getText();
 	}
 
 	ontap(event?: MarkableEvent): void {

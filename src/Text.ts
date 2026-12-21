@@ -8,7 +8,7 @@ import { ISized, SizeMode, sizeClass } from "./library";
  */
 export default class Text extends Control implements ISized {
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			text: { type: "string", defaultValue: "" },
 			color: { type: "sap.ui.core.CSSColor", defaultValue: null },

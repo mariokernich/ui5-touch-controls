@@ -26,7 +26,7 @@ export default class StepInput extends Control implements ISized {
 	private declare detachTextChange: () => void;
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * The current quantity value.
@@ -161,6 +161,14 @@ export default class StepInput extends Control implements ISized {
 
 	exit(): void {
 		this.detachTextChange();
+	}
+
+	/**
+	 * A label points at the field between the two buttons, so a tap on the
+	 * label puts the caret into it.
+	 */
+	getIdForLabel(): string {
+		return this.getInput().getIdForLabel();
 	}
 
 	private getMinusButton(): Button {

@@ -3,6 +3,7 @@ import Device from "sap/ui/Device";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import type Item from "sap/ui/core/Item";
+import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
@@ -47,7 +48,7 @@ export default class Select extends Control implements ISized {
 	private expanded = false;
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		defaultAggregation: "items",
 		properties: {
 			/**
@@ -194,6 +195,20 @@ export default class Select extends Control implements ISized {
 		this.togglePicker();
 	}
 
+	/**
+	 * A label can only point at a native field, which the select is not. It
+	 * points at a hidden one instead, which hands the focus on to the select.
+	 */
+	getIdForLabel(): string {
+		return this.getId() + "-labelTarget";
+	}
+
+	onfocusin(event: FocusEvent): void {
+		if ((event.target as HTMLElement | null)?.id === this.getIdForLabel()) {
+			this.focus();
+		}
+	}
+
 	private isInteractive(): boolean {
 		return this.getEnabled() && this.getEditable();
 	}
@@ -292,6 +307,7 @@ export default class Select extends Control implements ISized {
 			const interactive = enabled && editable;
 			const valueState = control.getValueState();
 			const selectedItem = control.getSelectedItem();
+			const labels = LabelEnablement.getReferencingLabels(control);
 
 			rm.openStart("div", control);
 			rm.class("sizedSelect");
@@ -317,6 +333,9 @@ export default class Select extends Control implements ISized {
 			rm.attr("role", "combobox");
 			rm.attr("aria-haspopup", "listbox");
 			rm.attr("aria-expanded", `${control.expanded}`);
+			if (labels.length > 0) {
+				rm.attr("aria-labelledby", labels.join(" "));
+			}
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {
@@ -324,6 +343,19 @@ export default class Select extends Control implements ISized {
 			}
 			rm.attr("tabindex", interactive ? "0" : "-1");
 			rm.openEnd();
+
+			// what a label points at, see getIdForLabel; read-only, so no
+			// device opens its keyboard for it
+			rm.voidStart("input", control.getIdForLabel());
+			rm.class("sizedSelectLabelTarget");
+			rm.attr("type", "text");
+			rm.attr("readonly", "readonly");
+			rm.attr("tabindex", "-1");
+			rm.attr("aria-hidden", "true");
+			if (!enabled) {
+				rm.attr("disabled", "disabled");
+			}
+			rm.voidEnd();
 
 			rm.openStart("span", control.getId() + "-label");
 			rm.class("sizedSelectLabel");
