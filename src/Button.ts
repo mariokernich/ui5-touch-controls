@@ -318,9 +318,16 @@ export default class Button extends Control implements ISized {
 	 * keyboard is served from here. Such a click has no pointer behind it and
 	 * says so with a <code>detail</code> of 0; a click that follows a pointer
 	 * has already pressed the button on the way up.
+	 *
+	 * On a device with a touch screen UI5 calls this for every
+	 * <code>touchend</code> as well, before the click of the browser: with the
+	 * event of the touch, whose <code>detail</code> is always 0. That is no
+	 * key either, so only what was a click to begin with is looked at.
 	 */
-	onclick(event: MouseEvent): void {
-		if (!event.detail && this.getEnabled()) {
+	onclick(event: MouseEvent & { originalEvent?: Event }): void {
+		const source = event.originalEvent ?? event;
+
+		if (source.type === "click" && !event.detail && this.getEnabled()) {
 			this.firePress();
 		}
 	}
