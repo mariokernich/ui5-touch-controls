@@ -35,6 +35,29 @@ export interface Release {
 /** newest first, the order the page shows them in */
 export const releases: Release[] = [
 	{
+		version: "1.6.2",
+		date: "2026-12-22",
+		summary: "A tap presses a button once on touch screens, and forms take the controls.",
+		groups: [
+			{
+				kind: "Fixed",
+				items: [
+					"On a device with a touch screen, a tap on a [Button] fired `press` twice. So did everything that is built from it: a [StepInput] went two steps, a [Keyboard] or [NumberPad] typed two characters, and a file picker or the camera opened a second time. UI5 makes a click of every touch, which [Button] took for that of a key.",
+					"The controls can be used in a `sap.ui.layout.form.Form` or `SimpleForm` with any layout, like their sap.m originals. A `ColumnLayout` failed with `is not a valid Form content`, the other layouts logged a warning for every field.",
+					"In a form, a field is as wide as its cell. A [CheckBox] and a [RadioButton] without a text, a [Link] and a [SegmentedButton] keep their own width, as in sap.m, and so do a [StepInput] and a [Switch], which have no `width`.",
+					"A tap on the label of a [StepInput] puts the caret into its field, one on the label of a [Select] the focus on it. The label also names the [Select] for a screen reader.",
+				],
+			},
+			{
+				kind: "Tests",
+				items: [
+					"The UI tests tap in a browser with a touch screen as well, on every supported UI5 release. Before, they only ever used a mouse.",
+					"Unit tests put every control that belongs into a form into one, with a `ColumnLayout`, with a `ResponsiveGridLayout` and as a `SimpleForm`.",
+				],
+			},
+		],
+	},
+	{
 		version: "1.6.1",
 		date: "2026-10-22",
 		summary: "A dialog no longer shows an empty strip below its buttons on UI5 1.153.",

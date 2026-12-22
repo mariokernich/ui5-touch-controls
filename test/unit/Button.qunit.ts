@@ -284,3 +284,42 @@ Object.values(ButtonType)
 			);
 		});
 	});
+
+/**
+ * What UI5 calls the handler with for a tap on a touch screen: the event of
+ * the touch, renamed to a click. It only does so in a browser that has a touch
+ * screen - e2e/touch.test.js taps in one.
+ */
+function clickMadeOfTouchEnd(): MouseEvent {
+	return {
+		type: "click",
+		detail: 0,
+		originalEvent: new UIEvent("touchend", { bubbles: true }),
+	} as unknown as MouseEvent;
+}
+
+QUnit.test("the click UI5 makes of a touchend does not press it a second time", (assert) => {
+	const button = place(new Button({ text: "Go" }));
+	const log = new EventLog().listen(button, "press");
+	const dom = button.getDomRef() as HTMLElement;
+
+	pointer(dom, "pointerdown", { pointerType: "touch" });
+	pointer(dom, "pointerup", { pointerType: "touch" });
+	button.onclick(clickMadeOfTouchEnd());
+	dom.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+
+	assert.strictEqual(log.count("press"), 1);
+});
+
+QUnit.test("a key still presses it after a tap", (assert) => {
+	const button = place(new Button({ text: "Go" }));
+	const log = new EventLog().listen(button, "press");
+	const dom = button.getDomRef() as HTMLButtonElement;
+
+	pointer(dom, "pointerdown", { pointerType: "touch" });
+	pointer(dom, "pointerup", { pointerType: "touch" });
+	button.onclick(clickMadeOfTouchEnd());
+	dom.click();
+
+	assert.strictEqual(log.count("press"), 2, "one of the tap, one of the key");
+});
