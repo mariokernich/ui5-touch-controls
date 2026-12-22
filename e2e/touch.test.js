@@ -24,8 +24,8 @@ const HOST = "touchTestHost";
  * function that builds it runs in the page and is handed the controls.
  */
 async function place(build) {
-	const error = await browser.executeAsync(
-		(source, host, done) => {
+	const error = await browser.execute(
+		(source, host) => {
 			if (!document.getElementById(host)) {
 				const element = document.createElement("div");
 				element.id = host;
@@ -35,26 +35,28 @@ async function place(build) {
 				document.body.appendChild(element);
 			}
 
-			sap.ui.require(
-				[
-					"ui5/touch/controls/Button",
-					"ui5/touch/controls/Keyboard",
-					"ui5/touch/controls/SegmentedButton",
-					"ui5/touch/controls/SegmentedButtonItem",
-					"ui5/touch/controls/StepInput",
-				],
-				(...modules) => {
-					window.touchPresses = 0;
-					window.touchControl?.destroy();
-					window.touchControl = new Function(`return (${source})`)()(
-						...modules,
-					);
-					window.touchControl.placeAt(host);
-					sap.ui.getCore().applyChanges();
-					done(null);
-				},
-				(reason) => done(String(reason)),
-			);
+			return new Promise((resolve) => {
+				sap.ui.require(
+					[
+						"ui5/touch/controls/Button",
+						"ui5/touch/controls/Keyboard",
+						"ui5/touch/controls/SegmentedButton",
+						"ui5/touch/controls/SegmentedButtonItem",
+						"ui5/touch/controls/StepInput",
+					],
+					(...modules) => {
+						window.touchPresses = 0;
+						window.touchControl?.destroy();
+						window.touchControl = new Function(`return (${source})`)()(
+							...modules,
+						);
+						window.touchControl.placeAt(host);
+						sap.ui.getCore().applyChanges();
+						resolve(null);
+					},
+					(reason) => resolve(String(reason)),
+				);
+			});
 		},
 		build.toString(),
 		HOST,
@@ -67,7 +69,9 @@ async function place(build) {
 
 /** A finger that goes down in the middle of the element and up again. */
 async function tap(selector) {
-	const element = await browser.$(`#${HOST} ${selector}`);
+	// the first one: a control can have more than one button, and "$" takes no
+	// selector that fits more than one element since WebdriverIO 10
+	const element = await browser.$$(`#${HOST} ${selector}`)[0];
 	const { x, y } = await element.getLocation();
 	const { width, height } = await element.getSize();
 	const point = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
@@ -109,11 +113,14 @@ describe("on a touch screen", () => {
 	it("UI5 sees the touch screen", async () => {
 		// without it the tests below would pass whatever the controls do
 		expect(
-			await browser.executeAsync((done) => {
-				sap.ui.require(["sap/ui/Device"], (Device) =>
-					done(Device.support.touch),
-				);
-			}),
+			await browser.execute(
+				() =>
+					new Promise((resolve) => {
+						sap.ui.require(["sap/ui/Device"], (Device) =>
+							resolve(Device.support.touch),
+						);
+					}),
+			),
 		).toBe(true);
 	});
 
