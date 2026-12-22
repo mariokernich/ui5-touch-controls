@@ -1,0 +1,55 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    # a release that turns out to be broken or malicious is usually withdrawn
+    # within days. Security updates do not wait for this.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # the runner and its plugins only work together in the same major
+      wdio:
+        patterns:
+          - "@wdio/*"
+          - wdio-ui5-service
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    ignore:
+      # goes with the framework version in the ui5*.yaml files, which
+      # Dependabot does not know
+      - dependency-name: "@openui5/types"
+      # typescript-eslint supports TypeScript up to 6.0
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns:
+          - "*"
