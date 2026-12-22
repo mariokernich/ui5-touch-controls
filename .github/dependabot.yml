@@ -22,6 +22,11 @@ updates:
           - "@wdio/*"
           - wdio-ui5-service
       minor-and-patch:
+        # without this, Dependabot takes them out of the group above and opens
+        # a pull request for each
+        exclude-patterns:
+          - "@wdio/*"
+          - wdio-ui5-service
         update-types:
           - minor
           - patch
