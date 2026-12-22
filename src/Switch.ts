@@ -1,6 +1,7 @@
 import { SwitchType } from "sap/m/library";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { attachTextChange, getText } from "./i18n";
 import { MetadataOptions } from "sap/ui/core/Element";
@@ -178,6 +179,37 @@ export default class Switch extends Control implements ISized {
 		dom.classList.toggle("sizedSwitchOn", state);
 		dom.classList.toggle("sizedSwitchOff", !state);
 		dom.setAttribute("aria-checked", `${state}`);
+
+		for (const [name, value] of Object.entries(this.getNaming())) {
+			if (value) {
+				dom.setAttribute(name, value);
+			} else {
+				dom.removeAttribute(name);
+			}
+		}
+	}
+
+	/**
+	 * The attributes that name the switch, an empty one is left out: its labels
+	 * first, then the text of the state it is in. That is how
+	 * <code>sap.m.Switch</code> is named - by a text the application gave the
+	 * state or by accept and reject, but not by the plain on and off, which
+	 * <code>aria-checked</code> says already.
+	 */
+	private getNaming(): Record<"aria-label" | "aria-labelledby", string> {
+		const labels = LabelEnablement.getReferencingLabels(this);
+		const state = this.getState();
+		let text = (state ? this.getCustomTextOn() : this.getCustomTextOff()).trim();
+
+		if (this.getType() === SwitchType.AcceptReject) {
+			text = getText(state ? "SWITCH_ACCEPT" : "SWITCH_REJECT");
+		}
+
+		// the labels would replace the text, so the switch, which carries it,
+		// is named among them
+		const names = labels.length > 0 && text ? [...labels, this.getId()] : labels;
+
+		return { "aria-label": text, "aria-labelledby": names.join(" ") };
 	}
 
 	setState(state: boolean): this {
@@ -194,7 +226,6 @@ export default class Switch extends Control implements ISized {
 			const state = control.getState();
 			const acceptReject = control.getType() === SwitchType.AcceptReject;
 
-
 			rm.openStart("div", control);
 			rm.class("sizedSwitch");
 			rm.class(sizeClass(control.getSize()));
@@ -208,6 +239,11 @@ export default class Switch extends Control implements ISized {
 
 			rm.attr("role", "switch");
 			rm.attr("aria-checked", `${state}`);
+			for (const [name, value] of Object.entries(control.getNaming())) {
+				if (value) {
+					rm.attr(name, value);
+				}
+			}
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			}

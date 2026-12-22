@@ -15,6 +15,7 @@ import SapMSwitch from "sap/m/Switch";
 import SapMText from "sap/m/Text";
 import SapMTextArea from "sap/m/TextArea";
 import SapMTimePicker from "sap/m/TimePicker";
+import { SwitchType } from "sap/m/library";
 import type Control from "sap/ui/core/Control";
 import Item from "sap/ui/core/Item";
 import ColumnLayout from "sap/ui/layout/form/ColumnLayout";
@@ -368,4 +369,164 @@ QUnit.test("the label of a disabled Select does not focus it", (assert) => {
 	tap(labelOf(select));
 
 	assert.notStrictEqual(document.activeElement, select.getDomRef());
+});
+
+/**
+ * The name the attributes of a control give it: the texts of the elements that
+ * aria-labelledby lists, or their aria-label where they have one.
+ */
+function nameOf(control: Control): string {
+	const ids = control.getDomRef()?.getAttribute("aria-labelledby") ?? "";
+
+	return ids
+		.split(" ")
+		.map((id) => document.getElementById(id))
+		.map((element) => element?.getAttribute("aria-label") ?? element?.textContent)
+		.filter(Boolean)
+		.join(" ");
+}
+
+interface NamedField {
+	create: () => Control;
+	/** makes the sap.m original, where it has this name on every UI5 release */
+	original?: () => Control;
+	/** what the control is called in a line that is labelled "Label" */
+	name: string;
+}
+
+/** The controls that are no native field, so a label has to name them by id. */
+const NAMED: Record<string, NamedField> = {
+	CheckBox: {
+		create: () => new CheckBox(),
+		original: () => new SapMCheckBox(),
+		name: "Label",
+	},
+	// sap.m leaves the text out on UI5 1.102
+	"CheckBox with a text": {
+		create: () => new CheckBox({ text: "Active" }),
+		name: "Label Active",
+	},
+	// sap.m adds "Off" up to UI5 1.120, which aria-checked says as well
+	Switch: { create: () => new Switch(), name: "Label" },
+	"Switch with texts": {
+		create: () => new Switch({ customTextOn: "Yes", customTextOff: "No" }),
+		original: () => new SapMSwitch({ customTextOn: "Yes", customTextOff: "No" }),
+		name: "Label No",
+	},
+	"Switch to accept or reject": {
+		create: () => new Switch({ type: SwitchType.AcceptReject }),
+		original: () => new SapMSwitch({ type: SwitchType.AcceptReject }),
+		name: "Label Reject",
+	},
+	RadioButton: {
+		create: () => new RadioButton(),
+		original: () => new SapMRadioButton(),
+		name: "Label",
+	},
+	"RadioButton with a text": {
+		create: () => new RadioButton({ text: "Air" }),
+		original: () => new SapMRadioButton({ text: "Air" }),
+		name: "Label Air",
+	},
+	RadioButtonGroup: {
+		create: FIELDS.RadioButtonGroup.create,
+		original: () => new SapMRadioButtonGroup({ buttons: [new SapMRadioButton()] }),
+		name: "Label",
+	},
+	SegmentedButton: {
+		create: FIELDS.SegmentedButton.create,
+		original: FIELDS.SegmentedButton.original,
+		name: "Label",
+	},
+};
+
+for (const [name, { create, original, name: expected }] of Object.entries(NAMED)) {
+	QUnit.test(`${name} is named by its label`, (assert) => {
+		const inForm = create();
+		const labelled = create();
+		const unlabelled = create();
+
+		place(formOf(new ColumnLayout(), inForm));
+		place(new Label({ text: "Label", labelFor: labelled }));
+		place(labelled);
+		place(unlabelled);
+
+		assert.strictEqual(nameOf(inForm), expected, "in a form");
+		assert.strictEqual(nameOf(labelled), expected, "by labelFor");
+		assert.notOk(
+			unlabelled.getDomRef()?.hasAttribute("aria-labelledby"),
+			"without a label it names none",
+		);
+
+		if (original) {
+			const sapM = original();
+
+			place(formOf(new ColumnLayout(), sapM));
+
+			assert.strictEqual(nameOf(sapM), expected, "the original has the same name");
+		}
+	});
+}
+
+QUnit.test("the name of a Switch follows its state", (assert) => {
+	const control = new Switch({ customTextOn: "Yes" });
+
+	place(formOf(new ColumnLayout(), control));
+	assert.strictEqual(nameOf(control), "Label", "the plain off is not part of it");
+
+	tap(control.getDomRef() as Element);
+	assert.strictEqual(nameOf(control), "Label Yes", "after a tap");
+
+	control.setState(false);
+	assert.strictEqual(nameOf(control), "Label", "after setState");
+});
+
+QUnit.test("a SegmentedButton is a group, or it could not have a name", (assert) => {
+	const segmentedButton = place(FIELDS.SegmentedButton.create());
+
+	assert.strictEqual(segmentedButton.getDomRef()?.getAttribute("role"), "group");
+});
+
+QUnit.test("a tap on the label of a line leaves a toggle alone, like sap.m", (assert) => {
+	for (const create of [
+		() => new CheckBox(),
+		() => new SapMCheckBox(),
+		() => new Switch(),
+		() => new SapMSwitch(),
+		() => new RadioButton(),
+		() => new SapMRadioButton(),
+	]) {
+		const control = create();
+		const name = control.getMetadata().getName();
+
+		place(formOf(new ColumnLayout(), control));
+		tap(labelOf(control));
+
+		assert.notStrictEqual(document.activeElement, control.getDomRef(), `${name}: no focus`);
+		assert.strictEqual(
+			control.getDomRef()?.getAttribute("aria-checked"),
+			"false",
+			`${name}: no change`,
+		);
+	}
+});
+
+QUnit.test("a label that is there before its CheckBox puts the focus on it, like sap.m", (assert) => {
+	for (const [enabled, create] of [
+		[true, (id: string) => new CheckBox(id)],
+		[true, (id: string) => new SapMCheckBox(id)],
+		[false, (id: string) => new CheckBox(id, { enabled: false })],
+		[false, (id: string) => new SapMCheckBox(id, { enabled: false })],
+	] as [boolean, (id: string) => CheckBox | SapMCheckBox][]) {
+		const label = place(new Label({ text: "Label", labelFor: "labelledCheckBox" }));
+		const checkBox = place(create("labelledCheckBox"));
+		const name = `${checkBox.getMetadata().getName()}, ${enabled ? "enabled" : "disabled"}`;
+
+		tap(label.getDomRef() as Element);
+
+		assert.strictEqual(document.activeElement === checkBox.getDomRef(), enabled, name);
+		assert.notOk(checkBox.getSelected(), `${name}: it is not toggled`);
+
+		cleanUp();
+	}
 });

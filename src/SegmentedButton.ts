@@ -1,5 +1,6 @@
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import Button from "./Button";
@@ -116,6 +117,7 @@ export default class SegmentedButton extends Control implements ISized {
 		apiVersion: 2,
 		render(rm: RenderManager, control: SegmentedButton) {
 			const width = control.getWidth();
+			const labels = LabelEnablement.getReferencingLabels(control);
 
 			rm.openStart("div", control);
 			rm.class("sizedSegmentedButton");
@@ -123,6 +125,12 @@ export default class SegmentedButton extends Control implements ISized {
 				// with an explicit width the segments share it evenly
 				rm.class("sizedSegmentedButtonEqual");
 				rm.style("width", width);
+			}
+			// without a role the control could not carry a name; sap.m makes it
+			// a listbox, which may hold options only, and these are buttons
+			rm.attr("role", "group");
+			if (labels.length > 0) {
+				rm.attr("aria-labelledby", labels.join(" "));
 			}
 			rm.openEnd();
 
