@@ -6,6 +6,7 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import FieldKeyboard from "./FieldKeyboard";
 import type KeyboardBase from "./KeyboardBase";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /**
@@ -131,6 +132,19 @@ export default class TextArea extends Control implements ISized {
 				visibility: "hidden",
 			},
 		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
+			},
+		},
 		events: {
 			/**
 			 * Fired when the value of the text area has changed and the focus
@@ -206,6 +220,7 @@ export default class TextArea extends Control implements ISized {
 			// START: inner textarea element
 			rm.openStart("textarea", id + "-inner");
 			rm.class("sizedTextAreaInner");
+			renderLabels(rm, control);
 
 			rm.attr("rows", `${Math.max(1, control.getRows())}`);
 

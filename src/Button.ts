@@ -6,6 +6,7 @@ import Parameters from "sap/ui/core/theming/Parameters";
 import Image from "sap/m/Image";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /** a control that shows an image or an icon font glyph - an Icon or an Image */
@@ -97,6 +98,17 @@ export default class Button extends Control implements ISized {
 				group: "Appearance",
 				defaultValue: SizeMode.M,
 			},
+			/**
+			 * Whether the button is pressed in, for a button that is one of a
+			 * choice. <code>null</code> is a button that only fires - which
+			 * the type <code>boolean</code> would turn into
+			 * <code>false</code>.
+			 */
+			_pressed: {
+				type: "any",
+				defaultValue: null,
+				visibility: "hidden",
+			},
 		},
 		aggregations: {
 			/**
@@ -107,6 +119,19 @@ export default class Button extends Control implements ISized {
 				type: "sap.ui.core.Control",
 				multiple: false,
 				visibility: "hidden",
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -132,6 +157,7 @@ export default class Button extends Control implements ISized {
 			const enabled = control.getEnabled();
 			const icon = control.getAggregation("_icon") as Control | null;
 			const tooltip = control.getTooltip_AsString();
+			const pressed = control.getProperty("_pressed") as boolean | null;
 
 			rm.openStart("button", control);
 			// not a submit button, should the button end up inside a form
@@ -158,6 +184,12 @@ export default class Button extends Control implements ISized {
 					rm.attr("aria-label", tooltip);
 				}
 			}
+			if (pressed !== null) {
+				rm.attr("aria-pressed", `${pressed}`);
+			}
+			// a label takes the place of a tooltip, which then describes the
+			// button, and comes before a text - both as in sap.m
+			renderLabels(rm, control, text ? `${id}-content` : undefined);
 			rm.openEnd();
 
 			rm.openStart("span", id + "-inner");

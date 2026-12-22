@@ -6,6 +6,7 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import RenderManager from "sap/ui/core/RenderManager";
 import FieldKeyboard from "./FieldKeyboard";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /**
@@ -126,6 +127,19 @@ export default class Input extends Control implements ISized {
 				visibility: "hidden",
 			},
 		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
+			},
+		},
 		events: {
 			/**
 			 * Fired when the value of the input has changed and the focus leaves
@@ -209,6 +223,7 @@ export default class Input extends Control implements ISized {
 			// START: inner input element
 			rm.voidStart("input", id + "-inner");
 			rm.class("sizedInputInner");
+			renderLabels(rm, control);
 			rm.attr("type", control.getType().toLowerCase());
 			// always written, an empty one included: patching an input puts
 			// the value attribute into what the field shows, and a field the
