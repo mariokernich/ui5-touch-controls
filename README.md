@@ -377,7 +377,7 @@ npm install ui5.touch.controls
 ```json
 {
 	"dependencies": {
-		"ui5.touch.controls": "^1.6.1"
+		"ui5.touch.controls": "^1.6.2"
 	}
 }
 ```
@@ -459,7 +459,7 @@ const button = new Button({ text: "Confirm", size: SizeMode.XL });
 
 ### Touch versions of `sap.m` controls
 
-These are rebuilds of standard controls. They keep the properties, aggregations and events of their originals for the common cases, so they can be used as a drop-in replacement — the **Replaces** column names the control each one steps in for.
+These are rebuilds of standard controls. They keep the properties, aggregations and events of their originals for the common cases, so they can be used as a drop-in replacement — the **Replaces** column names the control each one steps in for. What can stand in a `sap.ui.layout.form.Form` or `SimpleForm` in sap.m can do so here as well, with any layout.
 
 | Control | Replaces | Description |
 | --- | --- | --- |
@@ -650,6 +650,8 @@ npm test                               # the unit tests and the UI tests togethe
 ```
 
 `wdio.conf.js` starts the dev server itself, so there is nothing to have running beforehand. The suite checks that every control of `test/cases.ts` is on the page, that every control the documentation names a sap.m original for shows it next to itself, that a CheckBox, a Switch, an Input and a Select still react, that a Button grows with its `size`, and that the page reports no error along the way.
+
+`e2e/touch.test.js` runs in a browser that is told to have a touch screen, and taps with a finger instead of a mouse. UI5 has an event handling of its own on such a device, so a control can react twice to a tap that a mouse shows nothing of.
 
 The GitHub workflow `ci.yml` runs the unit tests and the UI tests on every supported UI5 release in parallel, next to the type check, the lint run and the build. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
 
