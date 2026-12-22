@@ -60,7 +60,7 @@ export default class ComboBox extends Control implements ISized {
 	private declare lastChangeValue: string;
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		defaultAggregation: "items",
 		properties: {
 			/**

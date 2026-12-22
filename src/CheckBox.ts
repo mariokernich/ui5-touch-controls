@@ -41,7 +41,7 @@ interface MarkableEvent extends Event {
  */
 export default class CheckBox extends Control implements ISized {
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * Whether the check box is selected.
@@ -119,6 +119,15 @@ export default class CheckBox extends Control implements ISized {
 	constructor(id?: string, settings?: $CheckBoxSettings);
 	constructor(id?: string, settings?: $CheckBoxSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * A form makes its content as wide as the cell it is in. A check box
+	 * without a text is nothing but its box and keeps its width, like
+	 * <code>sap.m.CheckBox</code>.
+	 */
+	getFormDoNotAdjustWidth(): boolean {
+		return !this.getText();
 	}
 
 	ontap(event?: MarkableEvent): void {

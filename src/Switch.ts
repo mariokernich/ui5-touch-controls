@@ -39,7 +39,7 @@ interface MarkableEvent extends Event {
  */
 export default class Switch extends Control implements ISized {
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * Whether the switch is on.

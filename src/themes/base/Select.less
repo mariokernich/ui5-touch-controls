@@ -30,3 +30,18 @@
 .sizedSelectDisabled {
 	cursor: default;
 }
+
+/* What a label points at: a native field nobody sees or taps, which hands the
+   focus on to the select. With 16px iOS does not zoom in on it. */
+.sizedSelectLabelTarget {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	font-size: 16px;
+	pointer-events: none;
+}

@@ -13,6 +13,7 @@ import "./Input.qunit";
 import "./TextArea.qunit";
 import "./pickers.qunit";
 import "./fields.qunit";
+import "./forms.qunit";
 import "./Keyboard.qunit";
 import "./SignaturePad.qunit";
 import "./toolbars.qunit";

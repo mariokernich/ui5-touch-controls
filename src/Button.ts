@@ -40,7 +40,7 @@ export default class Button extends Control implements ISized {
 	private readonly downPointers = new Set<number>();
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * The text of the button.

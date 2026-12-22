@@ -42,7 +42,7 @@ export default class SignaturePad extends Control implements ISized {
 	} | null = null;
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * The signature as a PNG data URL, empty while nothing is drawn.

@@ -49,6 +49,10 @@ exports.config = {
 	runner: "local",
 	specs: ["./e2e/**/*.test.js"],
 	maxInstances: 1,
+	// the browser is headless and needs no display. Left on, the runner starts
+	// its workers through xvfb-run on a Linux without one, and that of Ubuntu
+	// 26.04 cuts them off from it ("write EINVAL", webdriverio#15685)
+	autoXvfb: false,
 
 	capabilities: [
 		{

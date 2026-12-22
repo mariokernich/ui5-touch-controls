@@ -27,7 +27,7 @@ import { ISized, SizeMode, sizeClass } from "./library";
  */
 export default class Link extends Control implements ISized {
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * The text of the link.
@@ -91,6 +91,15 @@ export default class Link extends Control implements ISized {
 	constructor(id?: string, settings?: $LinkSettings);
 	constructor(id?: string, settings?: $LinkSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * A form makes its content as wide as the cell it is in. A link stays as
+	 * wide as its text, like <code>sap.m.Link</code>, so a tap beside it does
+	 * not follow it.
+	 */
+	getFormDoNotAdjustWidth(): boolean {
+		return true;
 	}
 
 	ontap(): void {

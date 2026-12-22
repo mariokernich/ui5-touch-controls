@@ -64,7 +64,7 @@ export default class DatePicker extends Control implements ISized {
 	private displayedMonth = DatePicker.startOfDay(new Date());
 
 	static readonly metadata: MetadataOptions = {
-		interfaces: ["ui5.touch.controls.ISized"],
+		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
 		properties: {
 			/**
 			 * The date as a string, in <code>valueFormat</code>.
