@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: write # create tags and GitHub releases
-  id-token: write # npm provenance (OIDC)
+  id-token: write # signs in to npm and signs the provenance (OIDC)
 
 concurrency:
   group: "publish"
@@ -59,10 +59,10 @@ jobs:
 
       - name: Publish to npm
         if: steps.check.outputs.exists == 'false'
-        # prepack (clean + fresh build) runs automatically before publish
+        # prepack (clean + fresh build) runs automatically before publish.
+        # There is no token: npm trusts this workflow (package settings on
+        # npmjs.com, "Trusted Publisher"), by the name of this file
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub release draft
         if: steps.check.outputs.exists == 'false'
