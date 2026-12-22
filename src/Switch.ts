@@ -1,10 +1,10 @@
 import { SwitchType } from "sap/m/library";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
-import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { attachTextChange, getText } from "./i18n";
 import { MetadataOptions } from "sap/ui/core/Element";
+import { getLabelIds } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /**
@@ -78,6 +78,19 @@ export default class Switch extends Control implements ISized {
 				type: "ui5.touch.controls.SizeMode",
 				group: "Appearance",
 				defaultValue: SizeMode.M,
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -197,7 +210,7 @@ export default class Switch extends Control implements ISized {
 	 * <code>aria-checked</code> says already.
 	 */
 	private getNaming(): Record<"aria-label" | "aria-labelledby", string> {
-		const labels = LabelEnablement.getReferencingLabels(this);
+		const labels = getLabelIds(this);
 		const state = this.getState();
 		let text = (state ? this.getCustomTextOn() : this.getCustomTextOff()).trim();
 

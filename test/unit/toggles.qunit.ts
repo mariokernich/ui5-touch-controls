@@ -1,6 +1,6 @@
 import { SwitchType } from "sap/m/library";
 import { ValueState } from "sap/ui/core/library";
-import type Button from "ui5/touch/controls/Button";
+import Button from "ui5/touch/controls/Button";
 import CheckBox from "ui5/touch/controls/CheckBox";
 import RadioButton from "ui5/touch/controls/RadioButton";
 import RadioButtonGroup from "ui5/touch/controls/RadioButtonGroup";
@@ -303,6 +303,47 @@ QUnit.test("pressing another segment selects it; pressing the selected one is on
 
 	assert.strictEqual(log.count("selectionChange"), 1, "no second selection change");
 	assert.strictEqual(presses.count("press"), 2, "the item hears of both presses");
+});
+
+QUnit.test("the buttons say which segment is selected", (assert) => {
+	const control = segments({ selectedKey: "day" });
+	const pressed = () =>
+		buttons(control).map((button) => dom(button).getAttribute("aria-pressed"));
+
+	assert.deepEqual(pressed(), ["true", "false", "false"]);
+
+	buttons(control)[1].firePress();
+	render();
+	assert.deepEqual(pressed(), ["false", "true", "false"], "after a press");
+
+	control.setSelectedKey("month");
+	render();
+	assert.deepEqual(pressed(), ["false", "false", "true"], "after setSelectedKey");
+
+	assert.notOk(
+		dom(place(new Button({ text: "Go" }))).hasAttribute("aria-pressed"),
+		"a button of its own is not a toggle",
+	);
+});
+
+QUnit.test("a segment with nothing but an icon is named by the tooltip of its item", (assert) => {
+	const item = new SegmentedButtonItem({
+		key: "day",
+		icon: "sap-icon://calendar",
+		tooltip: "Day",
+	});
+	const control = segments({ items: [item] });
+	const name = () => dom(buttons(control)[0]).getAttribute("aria-label");
+
+	assert.strictEqual(name(), "Day");
+
+	item.setTooltip("Today");
+	render();
+	assert.strictEqual(name(), "Today", "it follows the item");
+
+	item.setTooltip("");
+	render();
+	assert.strictEqual(name(), null, "and goes with it");
 });
 
 QUnit.test("a disabled item or control cannot be selected", (assert) => {
