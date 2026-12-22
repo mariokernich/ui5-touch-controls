@@ -1,5 +1,6 @@
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
@@ -209,7 +210,7 @@ export default class RadioButton extends Control implements ISized {
 			const valueState = control.getValueState();
 			const text = control.getText();
 			const wrapping = control.getWrapping();
-
+			const labels = LabelEnablement.getReferencingLabels(control);
 
 			// same geometry as the check box: the circle sits in a square hit
 			// area, so the row is twice as high as the circle
@@ -237,6 +238,11 @@ export default class RadioButton extends Control implements ISized {
 
 			rm.attr("role", "radio");
 			rm.attr("aria-checked", `${selected}`);
+			if (labels.length > 0) {
+				// the label first, then what the radio button says itself
+				const own = text ? [control.getId() + "-label"] : [];
+				rm.attr("aria-labelledby", [...labels, ...own].join(" "));
+			}
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {

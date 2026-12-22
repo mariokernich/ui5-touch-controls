@@ -147,6 +147,11 @@ QUnit.test("it says on and off in the language of the app, unless told otherwise
 	render();
 
 	assert.strictEqual(label("on"), "", "the accept and reject type shows icons instead");
+	assert.strictEqual(
+		dom(control).getAttribute("aria-label"),
+		"Ablehnen",
+		"and says to a screen reader what they mean",
+	);
 });
 
 QUnit.module("RadioButton", {

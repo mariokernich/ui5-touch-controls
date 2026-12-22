@@ -1,8 +1,10 @@
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
+import { getElementById } from "./compat";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /**
@@ -122,6 +124,27 @@ export default class CheckBox extends Control implements ISized {
 	}
 
 	/**
+	 * A tap on a label puts the focus on the check box and does not toggle it.
+	 * As with <code>sap.m.CheckBox</code>, that goes for a label that names the
+	 * check box in its <code>labelFor</code> and was there first - one that is
+	 * written above it in a view. The label of a form line is told about its
+	 * field later, and a tap on it does nothing.
+	 */
+	init(): void {
+		const delegate = {
+			ontap: () => {
+				if (this.getEnabled()) {
+					this.focus();
+				}
+			},
+		};
+
+		for (const labelId of LabelEnablement.getReferencingLabels(this)) {
+			getElementById(labelId)?.addEventDelegate(delegate);
+		}
+	}
+
+	/**
 	 * A form makes its content as wide as the cell it is in. A check box
 	 * without a text is nothing but its box and keeps its width, like
 	 * <code>sap.m.CheckBox</code>.
@@ -184,9 +207,8 @@ export default class CheckBox extends Control implements ISized {
 			const partiallySelected = selected && control.getPartiallySelected();
 			const valueState = control.getValueState();
 			const text = control.getText();
-
-
 			const wrapping = control.getWrapping();
+			const labels = LabelEnablement.getReferencingLabels(control);
 
 			// START: outer container, it carries the checkbox semantics
 			rm.openStart("div", control);
@@ -212,6 +234,11 @@ export default class CheckBox extends Control implements ISized {
 
 			rm.attr("role", "checkbox");
 			rm.attr("aria-checked", partiallySelected ? "mixed" : `${selected}`);
+			if (labels.length > 0) {
+				// the label first, then what the check box says itself
+				const own = text ? [control.getId() + "-label"] : [];
+				rm.attr("aria-labelledby", [...labels, ...own].join(" "));
+			}
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {
