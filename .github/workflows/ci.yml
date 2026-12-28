@@ -80,6 +80,32 @@ jobs:
       - name: Build
         run: npm run build
 
+  demo:
+    name: Demo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔨 setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Build the library and the demo
+        run: npm run build:demo
+
+      # the build does not fail over a module it leaves out, the page does
+      - name: Open every page of the demo
+        run: npm run test:demo
+
   versions:
     name: Collect UI5 versions
     runs-on: ubuntu-latest
