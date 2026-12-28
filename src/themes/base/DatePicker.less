@@ -97,9 +97,32 @@
 
 .sizedDatePickerGrid {
 	display: grid;
-	grid-template-columns: repeat(7, 1fr);
+	/* as wide as the days want to be, and as narrow as a phone needs them */
+	grid-template-columns: repeat(7, minmax(0, 1fr));
 	align-items: center;
 	justify-items: stretch;
+}
+
+/* What is left and right of a day gives way where seven of them do not fit
+   side by side, which the padding of a button would not do. The number never
+   does. */
+.sizedDatePickerGrid > .sizedButton {
+	min-width: 0;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.sizedDatePickerGrid > .sizedButton .sizedButtonInner::before,
+.sizedDatePickerGrid > .sizedButton .sizedButtonInner::after {
+	content: "";
+	flex: 0 1 auto;
+	min-width: 0;
+	width: var(--sized-button-padding-x);
+}
+
+.sizedDatePickerGrid > .sizedButton .sizedButtonContent {
+	flex: none;
+	overflow: visible;
 }
 
 .sizedDatePickerMonthGrid {
@@ -110,6 +133,9 @@
 .sizedDatePickerWeekday {
 	display: block;
 	padding: 0.25rem 0;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
 	text-align: center;
 	font-family: @sapFontFamily;
 	color: @sapContent_LabelColor;

@@ -45,6 +45,9 @@ function key(keyboard: KeyboardBase, face: string): Button {
 
 const BACKSPACE = "sap-icon://touch/backspace";
 const ENTER = "sap-icon://touch/enter";
+const SHIFT = "sap-icon://touch/shift";
+const CAPS_LOCK = "sap-icon://touch/capslock";
+const TAB = "sap-icon://touch/tab";
 
 /** a keyboard with the keys it is handed, one row per entry */
 function custom(layout: string[], settings: Record<string, unknown> = {}): CustomKeyboard {
@@ -117,8 +120,8 @@ QUnit.test("a disabled keyboard writes nothing", (assert) => {
 
 QUnit.test("shift writes one capital, the caps lock all of them", (assert) => {
 	const keyboard = custom(["a b", "{shift} {lock}"]);
-	const shift = key(keyboard, "⇧");
-	const lock = key(keyboard, "⇪");
+	const shift = key(keyboard, SHIFT);
+	const lock = key(keyboard, CAPS_LOCK);
 
 	shift.firePress();
 	assert.strictEqual(key(keyboard, "A").getText(), "A", "the keys show capitals");
@@ -145,7 +148,7 @@ QUnit.test("the other spellings of a key mean the same key", (assert) => {
 	key(keyboard, "a").firePress();
 	key(keyboard, BACKSPACE).firePress();
 	key(keyboard, ENTER).firePress();
-	key(keyboard, "⇪").firePress();
+	key(keyboard, CAPS_LOCK).firePress();
 	key(keyboard, "A").firePress();
 
 	assert.strictEqual(keyboard.getValue(), "aA");
@@ -245,13 +248,13 @@ QUnit.test("a key that names the set it is on leads back out of it", (assert) =>
 		}),
 	);
 
-	key(keyboard, "⇧").firePress();
+	key(keyboard, SHIFT).firePress();
 	render();
-	assert.deepEqual(faces(keyboard), [["A", "⇧"]]);
+	assert.deepEqual(faces(keyboard), [["A", SHIFT]]);
 
-	key(keyboard, "⇧").firePress();
+	key(keyboard, SHIFT).firePress();
 	render();
-	assert.deepEqual(faces(keyboard), [["a", "⇧"]]);
+	assert.deepEqual(faces(keyboard), [["a", SHIFT]]);
 });
 
 QUnit.test("sets take precedence over the layout property", (assert) => {
@@ -354,9 +357,9 @@ QUnit.test("a Turkish keyboard writes the Turkish capitals", (assert) => {
 		new Keyboard({ mode: KeyboardMode.Turkish, displayNumbers: NumberKeys.Never }),
 	);
 
-	key(keyboard, "⇧").firePress();
+	key(keyboard, SHIFT).firePress();
 	key(keyboard, "İ").firePress();
-	key(keyboard, "⇧").firePress();
+	key(keyboard, SHIFT).firePress();
 	key(keyboard, "I").firePress();
 
 	assert.strictEqual(keyboard.getValue(), "İI");
@@ -389,6 +392,9 @@ QUnit.test("a key that shows a sign has a name", (assert) => {
 	const names = keys(keyboard).map((button) => button.getDomRef()?.getAttribute("aria-label"));
 
 	assert.deepEqual(names, [null, "Backspace", "Enter", "Shift", "Caps Lock", "Tab", "Escape"]);
+	// an arrow of the font of the device looks different on every one of them,
+	// and can hardly be seen on an iPhone
+	assert.deepEqual(faces(keyboard), [["a", BACKSPACE, ENTER, SHIFT, CAPS_LOCK, TAB, "esc"]]);
 });
 
 QUnit.test("a key that was given a text is read out as that", (assert) => {

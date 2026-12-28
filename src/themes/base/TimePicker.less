@@ -117,3 +117,13 @@
 	background-color: @sapSelectedColor;
 	color: @sapContent_ContrastTextColor;
 }
+
+/* the rows have no gap between them, so the focus is drawn into its row - the
+   next one would lie over it otherwise */
+.sizedTimePickerColumn > .sizedButton.sizedTimePickerItem:focus-visible {
+	outline-offset: -0.25rem;
+}
+
+.sizedTimePickerColumn > .sizedButton.sizedTimePickerItemSelected:focus-visible {
+	outline-color: @sapContent_ContrastTextColor;
+}
