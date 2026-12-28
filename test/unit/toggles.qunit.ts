@@ -186,6 +186,12 @@ QUnit.test("a disabled or read-only button is not selected", (assert) => {
 
 	assert.notOk(disabled.getSelected());
 	assert.notOk(readOnly.getSelected());
+	assert.strictEqual(
+		dom(readOnly).getAttribute("aria-disabled"),
+		"true",
+		"a radio button has no read-only state for a screen reader",
+	);
+	assert.notOk(dom(readOnly).hasAttribute("aria-readonly"));
 });
 
 QUnit.module("RadioButtonGroup", {
@@ -343,7 +349,7 @@ QUnit.test("a segment with nothing but an icon is named by the tooltip of its it
 
 	item.setTooltip("");
 	render();
-	assert.strictEqual(name(), null, "and goes with it");
+	assert.strictEqual(name(), "calendar", "without one the icon has to do");
 });
 
 QUnit.test("a disabled item or control cannot be selected", (assert) => {

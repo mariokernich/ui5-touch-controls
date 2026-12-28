@@ -36,11 +36,11 @@
 	align-items: center;
 	justify-content: center;
 	background-color: @sapField_Background;
-	border: var(--sapField_BorderWidth) solid @sapField_BorderColor;
+	border: @sapField_BorderWidth solid @sapField_BorderColor;
 	border-radius: @sapField_BorderCornerRadius;
 	/* the check mark takes the color from the box, so a value state only has
 	   to set it once */
-	color: @sapSelectedColor;
+	color: @sapContent_Selected_ForegroundColor;
 }
 
 /* the check mark is the "accept" glyph of the SAP icon font, as in sap.m */
@@ -79,6 +79,7 @@
 .sizedCheckBoxWrapping .sizedCheckBoxLabel {
 	white-space: normal;
 	overflow: visible;
+	overflow-wrap: anywhere;
 	line-height: @sapContent_LineHeight;
 }
 
@@ -95,7 +96,7 @@
 	content: "";
 	position: absolute;
 	inset: var(--sized-check-box-focus-inset);
-	border: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) @sapContent_FocusColor;
+	border: @sapContent_FocusWidth @sapContent_FocusStyle @sapContent_FocusColor;
 	border-radius: @sapField_BorderCornerRadius;
 	pointer-events: none;
 }
@@ -107,10 +108,10 @@
 .sizedCheckBoxReadonly .sizedCheckBoxBox {
 	background-color: @sapField_ReadOnly_Background;
 	border-color: @sapField_ReadOnly_BorderColor;
-	/* the fallback is for the UI5 versions that do not know the parameter yet.
-	   It cannot be @sapField_ReadOnly_BorderStyle: that is "none" in Horizon,
-	   which draws its fields without a border - a box needs its outline. */
-	border-style: var(--sapField_Selector_ReadOnly_BorderStyle, solid);
+	/* not every UI5 version knows this one, see Compat.less. It cannot be
+	   @sapField_ReadOnly_BorderStyle: that is "none" in Horizon, which draws
+	   its fields without a border - a box needs its outline. */
+	border-style: @sapField_Selector_ReadOnly_BorderStyle;
 	color: @sapField_TextColor;
 }
 
@@ -120,27 +121,38 @@
 	cursor: default;
 }
 
+/* What a value state draws around a check box or a radio button. High contrast
+   tells the states by the line, so its style counts there. Horizon has none for
+   a field, as it draws the line as a background - a box needs one all the
+   same. */
+.touchSelectorBorder(@width, @style, @color) when (@style = none) {
+	border: @width solid @color;
+}
+.touchSelectorBorder(@width, @style, @color) when not (@style = none) {
+	border: @width @style @color;
+}
+
 /* value states */
 .sizedCheckBoxError .sizedCheckBoxBox {
 	background-color: @sapField_InvalidBackground;
-	border: var(--sapField_InvalidBorderWidth) solid @sapField_InvalidColor;
+	.touchSelectorBorder(@sapField_InvalidBorderWidth, @sapField_InvalidBorderStyle, @sapField_InvalidColor);
 	color: @sapField_InvalidColor;
 }
 
 .sizedCheckBoxWarning .sizedCheckBoxBox {
 	background-color: @sapField_WarningBackground;
-	border: var(--sapField_WarningBorderWidth) solid @sapField_WarningColor;
+	.touchSelectorBorder(@sapField_WarningBorderWidth, @sapField_WarningBorderStyle, @sapField_WarningColor);
 	color: @sapField_WarningColor;
 }
 
 .sizedCheckBoxSuccess .sizedCheckBoxBox {
 	background-color: @sapField_SuccessBackground;
-	border: var(--sapField_SuccessBorderWidth) solid @sapField_SuccessColor;
+	.touchSelectorBorder(@sapField_SuccessBorderWidth, @sapField_SuccessBorderStyle, @sapField_SuccessColor);
 	color: @sapField_SuccessColor;
 }
 
 .sizedCheckBoxInformation .sizedCheckBoxBox {
 	background-color: @sapField_InformationBackground;
-	border: var(--sapField_InformationBorderWidth) solid @sapField_InformationColor;
+	.touchSelectorBorder(@sapField_InformationBorderWidth, @sapField_InformationBorderStyle, @sapField_InformationColor);
 	color: @sapField_InformationColor;
 }

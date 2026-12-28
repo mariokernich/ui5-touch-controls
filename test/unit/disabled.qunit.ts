@@ -11,12 +11,14 @@ import CheckBox from "ui5/touch/controls/CheckBox";
 import ComboBox from "ui5/touch/controls/ComboBox";
 import CustomKeyboard from "ui5/touch/controls/CustomKeyboard";
 import DatePicker from "ui5/touch/controls/DatePicker";
+import HoldButton from "ui5/touch/controls/HoldButton";
 import Input from "ui5/touch/controls/Input";
 import Keyboard from "ui5/touch/controls/Keyboard";
 import type KeyboardBase from "ui5/touch/controls/KeyboardBase";
 import Link from "ui5/touch/controls/Link";
 import NumberPad from "ui5/touch/controls/NumberPad";
 import OverflowToolbar from "ui5/touch/controls/OverflowToolbar";
+import PinInput from "ui5/touch/controls/PinInput";
 import RadioButton from "ui5/touch/controls/RadioButton";
 import RadioButtonGroup from "ui5/touch/controls/RadioButtonGroup";
 import SegmentedButton from "ui5/touch/controls/SegmentedButton";
@@ -131,18 +133,27 @@ function space(target: Element): void {
 	keyup(target, " ");
 }
 
-/** whether the popover of the control - a picker, a keyboard - is open */
+/** the popovers of a control: a picker, a keyboard */
+function popovers(control: Control): Popover[] {
+	return ["_popover", "_keyboardPopover"]
+		.map((name) => (name in control.getMetadata().getAllPrivateAggregations()
+			? (control.getAggregation(name) as Popover | null)
+			: null))
+		.filter((popover) => popover !== null);
+}
+
+/** whether a popover of the control is open */
 function opened(control: Control): boolean {
-	return Boolean((control.getAggregation("_popover") as Popover | null)?.isOpen());
+	return popovers(control).some((popover) => popover.isOpen());
 }
 
 /** closes what the control has opened, so the next test starts from nothing */
 async function settle(control: Control): Promise<void> {
-	const popover = control.getAggregation("_popover") as Popover | null;
-
-	if (popover?.isOpen()) {
-		popover.close();
-		await waitFor(() => !popover.isOpen(), "the popover did not close");
+	for (const popover of popovers(control)) {
+		if (popover.isOpen()) {
+			popover.close();
+			await waitFor(() => !popover.isOpen(), "the popover did not close");
+		}
 	}
 }
 
@@ -192,6 +203,25 @@ const ATTEMPTS: Record<string, Record<string, () => Subject>> = {
 		// pointer behind it
 		"Enter or Space": () =>
 			reporting(new Button({ text: "Go" }), "press", (button) => dom(button).click()),
+	},
+	HoldButton: {
+		"a finger that stays on it": () =>
+			subject(
+				new HoldButton({ text: "Stop" }),
+				(button) => pointer(dom(button), "pointerdown"),
+				(button) => dom(button).classList.contains("sizedHoldButtonFilling"),
+			),
+		"a key that is held": () =>
+			subject(
+				new HoldButton({ text: "Stop" }),
+				(button) => keydown(dom(button), "Enter"),
+				(button) => dom(button).classList.contains("sizedHoldButtonFilling"),
+			),
+		"a voice that asks for it twice": () =>
+			reporting(new HoldButton({ text: "Stop" }), "press", (button) => {
+				dom(button).click();
+				dom(button).click();
+			}),
 	},
 	Link: {
 		"a tap": () => reporting(new Link({ text: "Go" }), "press", (link) => tap(dom(link))),
@@ -264,11 +294,11 @@ const ATTEMPTS: Record<string, Record<string, () => Subject>> = {
 			),
 	},
 	Select: {
-		"a tap": () => subject(new Select({ items: fruits() }), (select) => tap(dom(select)), opened),
+		"a tap": () => subject(new Select({ items: fruits() }), (select) => tap(dom(select, "frame")), opened),
 		Enter: () =>
 			subject(
 				new Select({ items: fruits() }),
-				(select) => keydown(dom(select), "Enter"),
+				(select) => keydown(dom(select, "frame"), "Enter"),
 				opened,
 			),
 	},
@@ -303,6 +333,15 @@ const ATTEMPTS: Record<string, Record<string, () => Subject>> = {
 	},
 	BarcodeInput: {
 		"the focus": () => field(new BarcodeInput()),
+	},
+	PinInput: {
+		"the focus": () => field(new PinInput()),
+		"a tap, which brings the on-screen keyboard": () =>
+			subject(
+				new PinInput({ showKeyboard: true, keyboard: new NumberPad() }),
+				(input) => tap(dom(input, "inner")),
+				opened,
+			),
 	},
 	StepInput: {
 		"a tap on the plus button": () =>

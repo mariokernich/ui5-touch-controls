@@ -7,7 +7,7 @@
  * build. That is how the demo once went online without a single page.
  */
 
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const INDEX = "/test-resources/ui5/touch/controls/index.html";
@@ -17,6 +17,9 @@ const INDEX = "/test-resources/ui5/touch/controls/index.html";
  * the tooling does not write it, and UI5 does without.
  */
 const NOT_BUILT = "resources/sap-ui-version.json";
+
+/** where the pages link the sources of a control to */
+const SOURCES = "/ui5-touch-controls/blob/main/";
 
 /** the routes, from the manifest the router itself reads */
 const routes = JSON.parse(
@@ -32,6 +35,7 @@ function readPage() {
 		return {
 			id: page?.id ?? "",
 			text: page?.innerText.trim() ?? "",
+			links: Array.from(page?.querySelectorAll("a[href]") ?? [], (link) => link.href),
 			missing: performance
 				.getEntriesByType("resource")
 				.filter((entry) => entry.responseStatus === 404)
@@ -68,11 +72,15 @@ describe("the built demo application", () => {
 				)
 				.catch(() => false);
 
-			// both in one, so a page that is empty says what it is missing
+			// all in one, so a page that is empty says what it is missing
 			expect({
 				shown,
 				missing: page.missing.filter((path) => !path.endsWith(NOT_BUILT)),
-			}).toEqual({ shown: true, missing: [] });
+				deadSources: page.links
+					.filter((link) => link.includes(SOURCES))
+					.map((link) => link.slice(link.indexOf(SOURCES) + SOURCES.length))
+					.filter((path) => !existsSync(join(__dirname, "../..", path))),
+			}).toEqual({ shown: true, missing: [], deadSources: [] });
 		});
 	}
 });

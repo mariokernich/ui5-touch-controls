@@ -3,6 +3,7 @@ import CheckBox from "sap/m/CheckBox";
 import ComboBox from "sap/m/ComboBox";
 import DatePicker from "sap/m/DatePicker";
 import Input from "sap/m/Input";
+import Label from "sap/m/Label";
 import Link from "sap/m/Link";
 import MessageBox from "sap/m/MessageBox";
 import OverflowToolbar from "sap/m/OverflowToolbar";
@@ -66,6 +67,17 @@ export const originals: Record<string, () => TestRow[]> = {
 				new Button({ text: "Text only" }),
 				new Button({ text: "Disabled", enabled: false }),
 			],
+		},
+	],
+
+	Label: () => [
+		{
+			caption: "default",
+			controls: [new Label({ text: "Label" })],
+		},
+		{
+			caption: "required, with a colon",
+			controls: [new Label({ text: "Name", required: true, showColon: true })],
 		},
 	],
 

@@ -4,6 +4,7 @@ import { ValueState } from "sap/ui/core/library";
 import { CSSSize } from "sap/ui/core/library";
 import { SizeMode } from "ui5/touch/controls/library";
 import { AggregationBindingInfo } from "sap/ui/base/ManagedObject";
+import KeyboardBase from "ui5/touch/controls/KeyboardBase";
 import Control from "sap/ui/core/Control";
 import { PropertyBindingInfo } from "sap/ui/base/ManagedObject";
 import { $ControlSettings } from "sap/ui/core/Control";
@@ -49,6 +50,12 @@ declare module "./ComboBox" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the field.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -83,9 +90,40 @@ declare module "./ComboBox" {
         size?: SizeMode | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+                     *
+                     * On a phone it has no effect either: the list takes the whole screen
+                     * there and brings a field of its own, which is typed into with the
+                     * keyboard of the device.
+         */
+        showKeyboard?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
          * The items of the combo box.
          */
         items?: Item[] | Item | AggregationBindingInfo | `{${string}}`;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. While it is open the list
+                     * keeps clear of it. Its Enter key closes the list and fires
+                     * <code>change</code>.
+         */
+        keyboard?: KeyboardBase;
 
         /**
          * What names the control for a screen reader, see
@@ -187,6 +225,20 @@ declare module "./ComboBox" {
          */
         setValueState(valueState: ValueState): this;
 
+        // property: valueStateText
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        setValueStateText(valueStateText: string): this;
+
         // property: width
 
         /**
@@ -263,6 +315,42 @@ declare module "./ComboBox" {
          */
         setSize(size: SizeMode): this;
 
+        // property: showKeyboard
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+                     *
+                     * On a phone it has no effect either: the list takes the whole screen
+                     * there and brings a field of its own, which is typed into with the
+                     * keyboard of the device.
+         */
+        getShowKeyboard(): boolean;
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+                     *
+                     * On a phone it has no effect either: the list takes the whole screen
+                     * there and brings a field of its own, which is typed into with the
+                     * keyboard of the device.
+         */
+        setShowKeyboard(showKeyboard: boolean): this;
+
         // aggregation: items
 
         /**
@@ -309,6 +397,50 @@ declare module "./ComboBox" {
          * The items of the combo box.
          */
         unbindItems(): this;
+
+        // aggregation: keyboard
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. While it is open the list
+                     * keeps clear of it. Its Enter key closes the list and fires
+                     * <code>change</code>.
+         */
+        getKeyboard(): KeyboardBase;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. While it is open the list
+                     * keeps clear of it. Its Enter key closes the list and fires
+                     * <code>change</code>.
+         */
+        setKeyboard(keyboard: KeyboardBase): this;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. While it is open the list
+                     * keeps clear of it. Its Enter key closes the list and fires
+                     * <code>change</code>.
+         */
+        destroyKeyboard(): this;
 
         // association: ariaLabelledBy
 

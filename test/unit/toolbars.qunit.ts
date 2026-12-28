@@ -24,6 +24,16 @@ QUnit.test("renders its content as the children of a bar", (assert) => {
 	assert.strictEqual(button.getDomRef()?.parentElement, toolbar.getDomRef());
 });
 
+QUnit.test("takes the width and the height it is given", (assert) => {
+	for (const Type of [Toolbar, OverflowToolbar]) {
+		const toolbar = place(new Type({ width: "300px", height: "90px", content: [new Button({ text: "Save" })] }));
+		const box = toolbar.getDomRef()?.getBoundingClientRect() as DOMRect;
+
+		assert.strictEqual(Math.round(box.width), 300);
+		assert.strictEqual(Math.round(box.height), 90);
+	}
+});
+
 QUnit.module("OverflowToolbar", {
 	afterEach: cleanUp,
 });

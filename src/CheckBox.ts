@@ -7,6 +7,7 @@ import { ValueState } from "sap/ui/core/library";
 import { getElementById } from "./compat";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * The event UI5 hands to the event handlers, narrowed to what is used here.
@@ -138,6 +139,14 @@ export default class CheckBox extends Control implements ISized {
 	}
 
 	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
 	 * A tap on a label puts the focus on the check box and does not toggle it.
 	 * As with <code>sap.m.CheckBox</code>, that goes for a label that names the
 	 * check box in its <code>labelFor</code> and was there first - one that is
@@ -252,6 +261,9 @@ export default class CheckBox extends Control implements ISized {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {
 				rm.attr("aria-readonly", "true");
+			}
+			if (valueState === ValueState.Error && interactive) {
+				rm.attr("aria-invalid", "true");
 			}
 			rm.attr("tabindex", interactive ? "0" : "-1");
 

@@ -1,11 +1,9 @@
 import { MetadataOptions } from "sap/ui/core/Element";
 import RenderManager from "sap/ui/core/RenderManager";
-import Locale from "sap/ui/core/Locale";
-import LocaleData from "sap/ui/core/LocaleData";
-import { getLanguage } from "./compat";
 import KeyboardBase, { LayoutSet } from "./KeyboardBase";
 import { buildNumberPadSets } from "./keyboardLayouts";
 import { NumberPadMode } from "./library";
+import { getDecimalSeparator } from "./numberText";
 
 /**
  * An on-screen pad of digits, said in one line.
@@ -126,12 +124,7 @@ export default class NumberPad extends KeyboardBase {
 			return "";
 		}
 
-		return (
-			this.getDecimalSeparator() ||
-			LocaleData.getInstance(
-				new Locale(getLanguage()),
-			).getNumberSymbol("decimal")
-		);
+		return this.getDecimalSeparator() || getDecimalSeparator();
 	}
 
 	protected getKeySets(): LayoutSet[] {

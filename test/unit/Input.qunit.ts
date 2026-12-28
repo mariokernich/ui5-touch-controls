@@ -11,7 +11,7 @@ function inner(input: Input): HTMLInputElement {
 }
 
 function popoverOf(input: Input): Popover | null {
-	return input.getAggregation("_popover") as Popover | null;
+	return input.getAggregation("_keyboardPopover") as Popover | null;
 }
 
 /** the key of a keyboard that says the given text */

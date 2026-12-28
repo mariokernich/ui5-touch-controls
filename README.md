@@ -89,10 +89,10 @@ The result: buttons big enough to hit with a finger, and a toolbar that moves ev
 
 ![Screenshot of the OverflowToolbar with the overflow popover](assets/overflowtoolbar.png)
 
-Bind `size` to a model to switch the size of the whole app at runtime:
+Where everything on a screen has the same size, it does not have to be written on every control — see [One size for the whole application](#one-size-for-the-whole-application):
 
-```xml
-<tc:Button text="Save" size="{settings>/touchSize}" press=".onSave" />
+```ts
+DefaultSize.set(SizeMode.XL);
 ```
 
 ## New controls for touch
@@ -294,7 +294,9 @@ The keyboard does not have to sit on the page. Put one into the `keyboard` aggre
 
 <img src="assets/keyboard-aggregation.png" width="500px" />
 
-The keyboard types into the field: it is filled with the value of the field whenever the popover opens, every key fires `liveChange`, and its Enter key fires `change` and `submit` — the popover stays open, since the field still has the focus. `tc:TextArea` takes the same aggregation, where Enter adds a line break instead.
+The keyboard types into the field: it is filled with the value of the field whenever the popover opens, every key fires `liveChange`, and its Enter key fires `change` and `submit` — the popover stays open, since the field still has the focus. `tc:TextArea` takes the same aggregation, where Enter adds a line break instead, and so do `tc:StepInput`, `tc:BarcodeInput`, `tc:ComboBox`, `tc:DatePicker`, `tc:TimePicker` and `tc:PinInput`.
+
+A key types where the caret is and over what is selected, as a keyboard of keys does. The keyboard of the device stays away while the field shows one of its own.
 
 #### Docked
 
@@ -333,7 +335,55 @@ On a shop floor or in a warehouse most input does not come from a keyboard but f
 
 <img src="assets/barcode-input.png" width="400px" />
 
-So a scanned code can go straight to the backend while a typed one gets a confirmation first. `prefix` and `suffix` cut off the characters scanners put around the code.
+So a scanned code can go straight to the backend while a typed one gets a confirmation first. `prefix` and `suffix` cut off the characters scanners put around the code. Where nobody types at all, `showDeviceKeyboard="false"` keeps the keyboard of the device from opening whenever the field gets the focus.
+
+### `tc:ScanListener`
+
+A scanner types into whatever has the focus, and on a terminal that is often nothing, or the wrong field. `tc:ScanListener` takes the scans of a whole page. It shows nothing and goes into the `dependents`:
+
+```xml
+<Page title="Goods receipt">
+	<dependents>
+		<tc:ScanListener scan=".onScan" />
+	</dependents>
+</Page>
+```
+
+It listens while the page is on the screen and not covered by a dialog. What a scan has written into another field on its way is taken out again, and the closing <kbd>Enter</kbd> does not reach it. A `tc:BarcodeInput` that has the focus takes its scans itself.
+
+### `tc:PinInput`
+
+A field for a PIN or a code, with a box for every digit. It fires `complete` with the last one, so nobody has to look for a button:
+
+```xml
+<tc:PinInput
+	length="4"
+	size="3XL"
+	showKeyboard="true"
+	complete=".onSignIn">
+	<tc:keyboard>
+		<tc:NumberPad size="3XL" />
+	</tc:keyboard>
+</tc:PinInput>
+```
+
+The digits are shown as dots unless `masked` is switched off, and they are not written into the page. Checking the PIN and limiting the number of tries belongs on the server.
+
+### `tc:HoldButton`
+
+On a screen everybody passes, something that cannot be undone should not happen at a touch. `tc:HoldButton` is a `tc:Button` that has to be held down for `holdTime` milliseconds until it fires `press`; it fills up meanwhile, and letting go or sliding off calls it off:
+
+```xml
+<tc:HoldButton
+	text="Stop the machine"
+	icon="sap-icon://stop"
+	type="Reject"
+	size="3XL"
+	holdTime="1500"
+	press=".onStop" />
+```
+
+A tap only says that the button has to be held. <kbd>Enter</kbd> and <kbd>Space</kbd> are held like a finger. Assistive technology that cannot hold a button activates it twice.
 
 ### `tc:SignaturePad`
 
@@ -350,7 +400,7 @@ Handing over goods, confirming a repair or acknowledging a safety briefing all e
 
 <img src="assets/signature-pad.png" width="500px" />
 
-Stroke width, placeholder and clear button follow the `size` property, and the pad keeps its strokes when it is resized.
+Stroke width, placeholder and clear button follow the `size` property, and the pad keeps its strokes when it is resized. `showUndoButton` adds a button that takes back the last stroke; `undo()` does the same from code. Only one finger draws at a time, so the ball of the hand leaves no trace.
 
 ## Requirements
 
@@ -377,7 +427,7 @@ npm install ui5.touch.controls
 ```json
 {
 	"dependencies": {
-		"ui5.touch.controls": "^1.6.2"
+		"ui5.touch.controls": "^1.7.0"
 	}
 }
 ```
@@ -474,12 +524,13 @@ These are rebuilds of standard controls. They keep the properties, aggregations 
 | `tc:TimePicker` | `sap.m.TimePicker` | Field with two columns of buttons — hours and minutes — so a time is picked with one tap on a target that grows with `size`, where `sap.m.TimePicker` uses a slider that has to be dragged. Supports `minutesStep`, `valueFormat` and `displayFormat`. Fires `change`. |
 | `tc:Input` | `sap.m.Input` | Single-line input with configurable size. A keyboard can be put into its `keyboard` aggregation; with `showKeyboard` it then opens in a popover below the field while the field has the focus and types into it. |
 | `tc:TextArea` | `sap.m.TextArea` | Multi-line input with configurable size, rows, max length and value states. Takes a keyboard in its `keyboard` aggregation just like `tc:Input` does; there the Enter key adds a line break. Fires `change` / `liveChange`. |
+| `tc:Label` | `sap.m.Label` | The label of a field, as big as the field. Extends the original, so `labelFor`, `required`, `showColon`, `wrapping` and everything else are the same. |
 | `tc:Text` | `sap.m.Text` | Text with configurable size and color. Fires `press`. |
 | `tc:Link` | `sap.m.Link` | Anchor with configurable size, so the area that can be hit with a finger grows with the label. Supports `href`, `target`, `wrapping`, `subtle`, `emphasized` and `width`; a `target="_blank"` link automatically gets `rel="noopener noreferrer"`. Fires `press`. |
 | `tc:Toolbar` | `sap.m.Toolbar` | Toolbar container with a `content` aggregation. Usable in standard aggregations such as the footer of a `Page` or `Dialog`. |
 | `tc:OverflowToolbar` | `sap.m.OverflowToolbar` | Like `tc:Toolbar`, but content that does not fit into the available width is moved behind a button with three dots which opens a popover with the remaining content. Understands the priorities of `sap.m.OverflowToolbarLayoutData`. |
-| `tc:StepInput` | `sap.m.StepInput` | Minus button, input and plus button, sized together. Supports `min`, `max`, `step`. Fires `change`. |
-| `QuickDialog` | `sap.m.MessageBox` | Helper class for touch-ready dialogs, used from the controller instead of a view: `show`, `confirm`, `information`, `error`, `input`, `select`, `details`. Every method returns a `Promise`. |
+| `tc:StepInput` | `sap.m.StepInput` | Minus button, input and plus button, sized together. Supports `min`, `max`, `step`, value states and `width`. The buttons repeat while they are held. Takes a keyboard in its `keyboard` aggregation. Fires `change`. |
+| `QuickDialog` | `sap.m.MessageBox` | Helper class for touch-ready dialogs, used from the controller instead of a view: `show`, `confirm`, `information`, `error`, `input`, `number`, `select`, `details`. Every method returns a `Promise`. |
 
 ### Controls without a `sap.m` equivalent
 
@@ -488,11 +539,15 @@ These exist only in this library, for situations that only come up on a touch de
 | Control | Description |
 | --- | --- |
 | `tc:BarcodeInput` | Input field that tells a barcode scanner from a person typing: a run of at least `minLength` characters whose gaps stay below `scanTimeout` and that is closed by Enter fires `scan`, everything else fires `change`. `prefix` and `suffix` are cut off the code, `clearOnScan` empties the field for the next one. |
+| `tc:ScanListener` | Takes the scans of a barcode scanner whatever has the focus. Shows nothing and goes into the `dependents` of a page. `scanTimeout`, `minLength`, `prefix` and `suffix` are those of `tc:BarcodeInput`. Fires `scan`. |
+| `tc:PinInput` | A field for a PIN or a code of `length` digits, with a box for every digit. `masked` shows dots. Fires `complete` with the last digit, `liveChange` and `change`. |
+| `tc:HoldButton` | A `tc:Button` that has to be held for `holdTime` milliseconds until it fires `press`, for what cannot be undone. |
 | `tc:Keyboard` | On-screen keyboard of letters, built from the library's own buttons. `mode` is the arrangement of a country (`English`, `German`, `French`, `Spanish`, `Italian`, `Portuguese`, `Swedish`, `Turkish`, `Romanian`, `Ukrainian`, `Russian`, `Hindi`); `displayNumbers`, `showSpecialCharacters`, `showEmojis`, `letterCase`, `showCapsLock`, `showEscape`, `enterText` and `extraKeys` say what else is on it. |
 | `tc:NumberPad` | Pad of digits in three columns. `mode` picks the block (`Simple`, `Phone`, `Calculator`); `showDecimalSeparator`, `decimalSeparator`, `showSign` and `showSpecialCharacters` fill in the rest. |
 | `tc:CustomKeyboard` | The keyboard whose keys are handed to it: `layout` for a single set of rows, the `layouts` aggregation of `tc:KeyboardLayout` for several that switch between each other, and `display` to say what a single key reads. |
-| `tc:KeyboardBase` | Abstract base of the three. Carries `value`, `emphasizedKeys`, `maxLength`, `enabled`, `hardwareKeys`, `size`, `width` and `docked`, and fires `change` / `keyPress` / `enter` / `escape`. It is the type the `keyboard` aggregation of `tc:Input` and `tc:TextArea` takes, so any of the three fits in there. |
-| `tc:SignaturePad` | A field to sign in with a finger or a stylus. Draws on a canvas and hands the signature over as a PNG data URL in `value`. Stroke width, placeholder and clear button follow `size`; the strokes survive a resize. Fires `change`. |
+| `tc:KeyboardBase` | Abstract base of the three. Carries `value`, `emphasizedKeys`, `maxLength`, `enabled`, `hardwareKeys`, `size`, `width` and `docked`, and fires `change` / `keyPress` / `enter` / `escape`. It is the type the `keyboard` aggregation of a field takes, so any of the three fits in there. |
+| `tc:SignaturePad` | A field to sign in with a finger or a stylus. Draws on a canvas and hands the signature over as a PNG data URL in `value`. Stroke width, placeholder and buttons follow `size`; the strokes survive a resize, and `showUndoButton` takes back the last one. Fires `change`. |
+| `DefaultSize` | Sets the size of all controls that are not given one of their own — see below. |
 
 ### Sizes
 
@@ -501,6 +556,42 @@ Every control has the same `size` property. Available values:
 `S` · `M` (default) · `L` · `XL` · `2XL` · `3XL` · `4XL` · `5XL` · `6XL`
 
 The size scales font size, icon size, padding and height together, so the controls stay proportional at every step.
+
+#### One size for the whole application
+
+`DefaultSize` sets the size of every control that is not given one of its own — for the application, or for a container and everything in it:
+
+```ts
+import DefaultSize from "ui5/touch/controls/DefaultSize";
+import { SizeMode } from "ui5/touch/controls/library";
+
+DefaultSize.set(SizeMode.XL);
+DefaultSize.set(SizeMode["3XL"], this.byId("footer"));
+```
+
+In a view, the container carries it as custom data with the key `touchSize`:
+
+```xml
+<Page
+	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
+	app:touchSize="XL">
+	<tc:Button text="Save" press=".onSave" />
+</Page>
+```
+
+The nearest one counts: the `size` of the control, then the containers around it from the inside out, then the application. It can be changed at any time, for example when a user picks a size.
+
+### Value states
+
+Every field has a `valueState` and a `valueStateText`. The text stands below the field for as long as the state is set, and a screen reader reads it out with the field:
+
+```xml
+<tc:Input
+	value="{/quantity}"
+	size="XL"
+	valueState="Error"
+	valueStateText="Enter a number between 1 and 100" />
+```
 
 ### `ISized`
 
@@ -524,6 +615,8 @@ The library ships its own theme library for the following themes, so the control
 | Horizon High Contrast White | `sap_horizon_hcw` | ✅ | High contrast, light background |
 | Fiori 3 (Quartz Light) | `sap_fiori_3` | ✅ | Previous default theme of SAPUI5 / OpenUI5 |
 | Fiori 3 Dark (Quartz Dark) | `sap_fiori_3_dark` | ✅ | Dark variant of Fiori 3 |
+| Fiori 3 High Contrast Black | `sap_fiori_3_hcb` | ✅ | High contrast, dark background |
+| Fiori 3 High Contrast White | `sap_fiori_3_hcw` | ✅ | High contrast, light background |
 
 Themes that are not listed here are not shipped with the library. UI5 then falls back to the base theme for `ui5.touch.controls`, so the controls stay usable, but they will not match the colours of the rest of the application.
 
@@ -653,6 +746,17 @@ npm test                               # the unit tests and the UI tests togethe
 
 `e2e/touch.test.js` runs in a browser that is told to have a touch screen, and taps with a finger instead of a mouse. UI5 has an event handling of its own on such a device, so a control can react twice to a tap that a mouse shows nothing of.
 
+### Checks of the look
+
+```sh
+npm run test:look                          # the version pinned in ui5-test.yaml
+UI5_VERSION=1.102.17 npm run test:look     # any other release
+```
+
+`e2e/look` measures the test page, from a phone of 320 px to a screen of 2560 px and in all eight themes: nothing runs out of its box, everything can be hit with a finger, the controls of one size are level, the focus is seen, awkward texts stay where they belong, and a control tells its states apart by the same things as its sap.m original. axe-core looks at names, roles and contrast. A new control is checked as soon as it is in `test/cases.ts`.
+
+With `LOOK_SHOTS=<folder>` it saves pictures of the page as well. `.claude/skills` holds two instructions for an AI agent that go with it: `ui-check`, which takes one through measuring and looking at a change, and `ui-review`, which has a second model look at the pictures.
+
 ### Check of the built demo
 
 ```sh
@@ -663,7 +767,7 @@ npm run build:demo && npm run test:demo
 
 ### Continuous integration
 
-The GitHub workflow `ci.yml` runs the unit tests and the UI tests on every supported UI5 release in parallel, next to the type check, the lint run, the build and the check of the demo. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
+The GitHub workflow `ci.yml` runs the unit tests, the UI tests and the checks of the look on every supported UI5 release in parallel, next to the type check, the lint run, the build and the check of the demo. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
 
 The badges at the top of this file show one job of that workflow each, on `main`. They are looked up by the name of the job — `Types`, `Lint`, `Build`, `UI tests on UI5 1.116` — and the name has to match exactly, so renaming a job means changing its badge with it.
 
@@ -682,9 +786,10 @@ The badges at the top of this file show one job of that workflow each, on `main`
 | `npm test` | Run the unit tests and the UI tests headless (`UI5_VERSION` picks the release) |
 | `npm run test:unit` | Run the QUnit unit tests headless |
 | `npm run test:ui` | Run the wdi5 UI tests against the test page (`UI5_VERSION` picks the release) |
+| `npm run test:look` | Measure what the controls look like (`UI5_VERSION` picks the release) |
 | `npm run test:demo` | Open every page of the demo that `npm run build:demo` has built |
 | `npm run check:ts` | TypeScript type check (`tsc --noEmit`) |
-| `npm run check:lint` | ESLint check for `src`, `docs`, `test`, `e2e`, `scripts` and the two `wdio*.conf.js` |
+| `npm run check:lint` | ESLint check for `src`, `docs`, `test`, `e2e`, `scripts` and the three `wdio*.conf.js` |
 | `npm run build:icon-font` | Generate the library's icon font (TTF/WOFF/WOFF2 + metadata) from the SVGs in `src/icons` (runs automatically before start/build) |
 | `npm run clean` | Remove `dist` and `coverage` |
 
@@ -697,6 +802,8 @@ docs/                 Demo application (Component, manifest, views, controllers)
 test/                 Plain test page (one section per control)
 test/unit/            QUnit unit tests, one module per control
 e2e/                  wdi5 UI tests, and the spec that runs the unit tests headless
+e2e/look/             Checks of what the controls look like
+e2e/demo/             Check of the built demo
 scripts/              Build helper scripts
 ui5.yaml              UI5 tooling config (library build)
 ui5-docs.yaml         UI5 tooling config (dev server / demo application)

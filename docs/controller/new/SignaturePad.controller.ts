@@ -24,6 +24,7 @@ export default class SignaturePad extends BaseController {
 				size: SizeMode.L,
 				enabled: true,
 				showClearButton: true,
+				showUndoButton: true,
 				valueState: "None",
 				signed: false,
 				length: 0,

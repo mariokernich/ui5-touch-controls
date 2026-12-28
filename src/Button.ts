@@ -8,9 +8,34 @@ import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /** a control that shows an image or an icon font glyph - an Icon or an Image */
 type IconControl = Control & { getSrc(): string };
+
+/** what a button does for as long as it is held down, see repeatOnHold */
+export interface HoldAction {
+	/** called again and again, faster the longer the button is held */
+	step(): void;
+	/** called once when the button is let go of */
+	end?(): void;
+}
+
+/** The word UI5 has for an icon, in the language of the user, or its name. */
+function iconText(uri: string): string {
+	const info = uri ? IconPool.getIconInfo(uri) : undefined;
+
+	return info && "name" in info ? info.text || info.name : "";
+}
+
+/** how long a button is held before it repeats, in milliseconds */
+const HOLD_DELAY = 500;
+/** the time between the first two repetitions */
+const HOLD_INTERVAL = 150;
+/** the time between two repetitions, once it does not get any faster */
+const HOLD_INTERVAL_MIN = 40;
+/** what the time between two repetitions shrinks by, from one to the next */
+const HOLD_ACCELERATION = 0.9;
 
 /**
  * A button for touch devices, and the one every other control of this library
@@ -39,6 +64,13 @@ export default class Button extends Control implements ISized {
 	 * it.
 	 */
 	private readonly downPointers = new Set<number>();
+
+	/** what the button does while it is held, null for one that only presses */
+	private holdAction: HoldAction | null = null;
+	/** runs until the next repetition */
+	private holdTimer: ReturnType<typeof setTimeout> | null = null;
+	/** whether the button has repeated since it went down */
+	private holding = false;
 
 	static readonly metadata: MetadataOptions = {
 		interfaces: ["ui5.touch.controls.ISized", "sap.ui.core.IFormContent"],
@@ -109,6 +141,11 @@ export default class Button extends Control implements ISized {
 				defaultValue: null,
 				visibility: "hidden",
 			},
+			/**
+			 * What a screen reader says in place of what the button shows, for
+			 * a sign that has no word of its own.
+			 */
+			_name: { type: "string", defaultValue: "", visibility: "hidden" },
 		},
 		aggregations: {
 			/**
@@ -149,86 +186,134 @@ export default class Button extends Control implements ISized {
 		super(id, settings);
 	}
 
+	/**
+	 * The size of the button: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
+	 * What a kind of button adds to its element: a style class, an attribute.
+	 * The element is open while this is called.
+	 */
+	protected renderAttributes(rm: RenderManager): void {
+		void rm;
+	}
+
+	/**
+	 * What a kind of button puts into its element besides the icon and the
+	 * text.
+	 */
+	protected renderExtras(rm: RenderManager): void {
+		void rm;
+	}
+
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: Button) {
-			const id = control.getId();
-			const text = control.getText();
-			const enabled = control.getEnabled();
-			const icon = control.getAggregation("_icon") as Control | null;
-			const tooltip = control.getTooltip_AsString();
-			const pressed = control.getProperty("_pressed") as boolean | null;
-
-			rm.openStart("button", control);
-			// not a submit button, should the button end up inside a form
-			rm.attr("type", "button");
-			rm.class("sizedButton");
-			rm.class(`sizedButton${control.getType()}`);
-			rm.class(sizeClass(control.getSize()));
-
-			// No sap.m class for the disabled look: in a bar sap.m gives a
-			// disabled button a text color of its own (".sapMIBar-CTX
-			// .sapMBtnDisabled" in sap_fiori_3), which would replace the color
-			// of the button type. The look comes from Button.less instead.
-			if (!enabled) {
-				rm.attr("disabled", "disabled");
-			}
-			if (control.getWidth()) {
-				rm.style("width", control.getWidth());
-			}
-			if (tooltip) {
-				rm.attr("title", tooltip);
-				// a button that shows nothing but an icon is named by its
-				// tooltip, or it has no name at all
-				if (!text) {
-					rm.attr("aria-label", tooltip);
-				}
-			}
-			if (pressed !== null) {
-				rm.attr("aria-pressed", `${pressed}`);
-			}
-			// a label takes the place of a tooltip, which then describes the
-			// button, and comes before a text - both as in sap.m
-			renderLabels(rm, control, text ? `${id}-content` : undefined);
-			rm.openEnd();
-
-			rm.openStart("span", id + "-inner");
-			if (enabled) {
-				rm.class("sapMFocusable");
-			}
-			rm.class("sizedButtonInner");
-			rm.openEnd();
-
-			/** the icon, on the side of the text it was asked for */
-			const renderIcon = (side: "Left" | "Right") => {
-				rm.openStart("span", id + "-img");
-				rm.class("sizedButtonIcon");
-				if (text) {
-					rm.class(`sizedButtonIcon${side}`);
-				}
-				rm.openEnd();
-				rm.renderControl(icon as Control);
-				rm.close("span");
-			};
-
-			if (icon && control.getIconFirst()) {
-				renderIcon("Left");
-			}
-
-			rm.openStart("span", id + "-content");
-			rm.class("sizedButtonContent");
-			rm.openEnd();
-			rm.text(text);
-			rm.close("span");
-
-			if (icon && !control.getIconFirst()) {
-				renderIcon("Right");
-			}
-
-			rm.close("span");
-			rm.close("button");
+			Button.renderButton(rm, control);
 		},
 	};
+
+	/**
+	 * Draws a button. It is a method of its own because a kind of button draws
+	 * the same way, and UI5 does not hand the renderer of a control down to
+	 * the controls that extend it.
+	 *
+	 * @param rm the render manager
+	 * @param control the button to draw
+	 */
+	public static renderButton(rm: RenderManager, control: Button): void {
+		const id = control.getId();
+		const text = control.getText();
+		const enabled = control.getEnabled();
+		const icon = control.getAggregation("_icon") as Control | null;
+		const tooltip = control.getTooltip_AsString();
+		const pressed = control.getProperty("_pressed") as boolean | null;
+
+		rm.openStart("button", control);
+		// not a submit button, should the button end up inside a form
+		rm.attr("type", "button");
+		rm.class("sizedButton");
+		rm.class(`sizedButton${control.getType()}`);
+		rm.class(sizeClass(control.getSize()));
+		// a button that is rendered while it is down stays down
+		if (control.downPointers.size > 0) {
+			rm.class("sizedButtonActive");
+		}
+		if (control.isHoldable()) {
+			rm.class("sizedButtonHoldable");
+		}
+		control.renderAttributes(rm);
+
+		// No sap.m class for the disabled look: in a bar sap.m gives a
+		// disabled button a text color of its own (".sapMIBar-CTX
+		// .sapMBtnDisabled" in sap_fiori_3), which would replace the color
+		// of the button type. The look comes from Button.less instead.
+		if (!enabled) {
+			rm.attr("disabled", "disabled");
+		}
+		if (control.getWidth()) {
+			rm.style("width", control.getWidth());
+		}
+		if (tooltip) {
+			rm.attr("title", tooltip);
+		}
+		// a button that shows nothing but an icon is named by its tooltip, or
+		// by what the icon stands for - it would have no name at all
+		const name =
+			(control.getProperty("_name") as string) ||
+			(text ? "" : tooltip || iconText(control.getIcon()));
+		if (name) {
+			rm.attr("aria-label", name);
+		}
+		if (pressed !== null) {
+			rm.attr("aria-pressed", `${pressed}`);
+		}
+		// a label takes the place of a tooltip, which then describes the
+		// button, and comes before a text - both as in sap.m
+		renderLabels(rm, control, text ? `${id}-content` : undefined);
+		rm.openEnd();
+
+		rm.openStart("span", id + "-inner");
+		if (enabled) {
+			rm.class("sapMFocusable");
+		}
+		rm.class("sizedButtonInner");
+		rm.openEnd();
+
+		/** the icon, on the side of the text it was asked for */
+		const renderIcon = (side: "Left" | "Right") => {
+			rm.openStart("span", id + "-img");
+			rm.class("sizedButtonIcon");
+			if (text) {
+				rm.class(`sizedButtonIcon${side}`);
+			}
+			rm.openEnd();
+			rm.renderControl(icon as Control);
+			rm.close("span");
+		};
+
+		if (icon && control.getIconFirst()) {
+			renderIcon("Left");
+		}
+
+		rm.openStart("span", id + "-content");
+		rm.class("sizedButtonContent");
+		rm.openEnd();
+		rm.text(text);
+		rm.close("span");
+
+		if (icon && !control.getIconFirst()) {
+			renderIcon("Right");
+		}
+
+		rm.close("span");
+		control.renderExtras(rm);
+		rm.close("button");
+	}
 
 	/**
 	 * The background color of a button type in the current theme.
@@ -278,6 +363,12 @@ export default class Button extends Control implements ISized {
 	onAfterRendering(): void {
 		const dom = this.getDomRef() as HTMLElement | null;
 
+		if (!this.getEnabled()) {
+			// a button that is disabled while it is down - the value has
+			// reached its limit - hears nothing of the finger that comes up
+			this.releasePointers();
+		}
+
 		if (dom === this.listenedDom) {
 			return;
 		}
@@ -292,11 +383,14 @@ export default class Button extends Control implements ISized {
 			dom.addEventListener("pointerup", this.onPointerUp);
 			dom.addEventListener("pointerleave", this.onPointerCancel);
 			dom.addEventListener("pointercancel", this.onPointerCancel);
+			dom.addEventListener("contextmenu", this.onContextMenu);
 			this.listenedDom = dom;
 		}
 	}
 
 	exit(): void {
+		// nobody is there any more to be told that the button was let go of
+		this.holdAction = null;
 		this.detachPointerListeners();
 	}
 
@@ -308,9 +402,21 @@ export default class Button extends Control implements ISized {
 			dom.removeEventListener("pointerup", this.onPointerUp);
 			dom.removeEventListener("pointerleave", this.onPointerCancel);
 			dom.removeEventListener("pointercancel", this.onPointerCancel);
+			dom.removeEventListener("contextmenu", this.onContextMenu);
 		}
+		this.releasePointers();
 		this.listenedDom = null;
+	}
+
+	/** lets go of the button, whatever is still on it */
+	private releasePointers(): void {
+		if (this.downPointers.size === 0) {
+			return;
+		}
+
 		this.downPointers.clear();
+		this.listenedDom?.classList.remove("sizedButtonActive");
+		this.onHoldEnd(false);
 	}
 
 	private readonly onPointerDown = (event: PointerEvent): void => {
@@ -319,8 +425,20 @@ export default class Button extends Control implements ISized {
 			return;
 		}
 
+		// A finger stays bound to what it came down on, so a button would not
+		// hear that it slides off. One that is held has to: that is how a
+		// person who has changed their mind lets go of it.
+		const target = event.target as HTMLElement;
+		if (this.isHoldable() && target.hasPointerCapture(event.pointerId)) {
+			target.releasePointerCapture(event.pointerId);
+		}
+
 		this.downPointers.add(event.pointerId);
 		this.listenedDom?.classList.add("sizedButtonActive");
+
+		if (this.downPointers.size === 1) {
+			this.onHoldStart();
+		}
 	};
 
 	private readonly onPointerUp = (event: PointerEvent): void => {
@@ -328,21 +446,99 @@ export default class Button extends Control implements ISized {
 			return;
 		}
 
+		let presses = true;
+
 		if (this.downPointers.size === 0) {
 			this.listenedDom?.classList.remove("sizedButtonActive");
+			presses = this.onHoldEnd(true);
 		}
-		if (this.getEnabled()) {
+		if (presses && this.getEnabled()) {
 			this.firePress();
 		}
 	};
 
 	private readonly onPointerCancel = (event: PointerEvent): void => {
-		this.downPointers.delete(event.pointerId);
-
-		if (this.downPointers.size === 0) {
+		if (this.downPointers.delete(event.pointerId) && this.downPointers.size === 0) {
 			this.listenedDom?.classList.remove("sizedButtonActive");
+			this.onHoldEnd(false);
 		}
 	};
+
+	/**
+	 * A finger that rests on the screen asks for a context menu on some
+	 * devices. On a button that is meant to be held it does not get one.
+	 */
+	private readonly onContextMenu = (event: Event): void => {
+		if (this.isHoldable() && this.downPointers.size > 0) {
+			event.preventDefault();
+		}
+	};
+
+	/**
+	 * Makes the button repeat while it is held down: after a moment
+	 * <code>step</code> is called again and again, faster the longer it is
+	 * held. A short tap still fires <code>press</code>, a button that has
+	 * repeated does not.
+	 *
+	 * For the controls of this library that are built from buttons.
+	 *
+	 * @private
+	 * @param action what happens, null for a button that only presses
+	 */
+	repeatOnHold(action: HoldAction | null): this {
+		this.holdAction = action;
+
+		return this;
+	}
+
+	/** whether something happens while the button is held down */
+	protected isHoldable(): boolean {
+		return this.holdAction !== null;
+	}
+
+	/** Called when the button goes down. */
+	protected onHoldStart(): void {
+		if (!this.holdAction) {
+			return;
+		}
+
+		let interval = HOLD_INTERVAL;
+		const repeat = (): void => {
+			if (!this.getEnabled()) {
+				return;
+			}
+
+			this.holding = true;
+			this.holdAction?.step();
+			this.holdTimer = setTimeout(repeat, interval);
+			interval = Math.max(HOLD_INTERVAL_MIN, interval * HOLD_ACCELERATION);
+		};
+
+		this.holdTimer = setTimeout(repeat, HOLD_DELAY);
+	}
+
+	/**
+	 * Called when nothing is on the button any more.
+	 *
+	 * @param released whether the button was let go of, rather than left
+	 * @returns whether the button is pressed by that
+	 */
+	protected onHoldEnd(released: boolean): boolean {
+		void released;
+
+		if (this.holdTimer !== null) {
+			clearTimeout(this.holdTimer);
+			this.holdTimer = null;
+		}
+		if (!this.holding) {
+			return true;
+		}
+
+		this.holding = false;
+		this.holdAction?.end?.();
+
+		return false;
+	}
 
 	/**
 	 * A native button turns <kbd>Enter</kbd> and <kbd>Space</kbd> into a

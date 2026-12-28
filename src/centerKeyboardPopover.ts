@@ -1,4 +1,3 @@
-import type Control from "sap/ui/core/Control";
 import type Popover from "sap/m/Popover";
 
 /**
@@ -11,11 +10,10 @@ import type Popover from "sap/m/Popover";
  * The width of the popover is only known once it is open, which is why this
  * runs afterwards: an offset set on an open popover moves it right away.
  *
- * @param field the field the keyboard belongs to
+ * @param fieldDom the field the keyboard belongs to
  * @param popover the popover carrying the keyboard
  */
-export function centerKeyboardPopover(field: Control, popover: Popover): void {
-	const fieldDom = field.getDomRef();
+export function centerKeyboardPopover(fieldDom: Element | null, popover: Popover): void {
 	const popoverDom = popover.getDomRef();
 
 	if (!fieldDom || !popoverDom) {

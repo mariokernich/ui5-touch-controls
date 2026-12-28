@@ -1,0 +1,180 @@
+<mvc:View
+	controllerName="ui5.touch.controls.demo.controller.new.PinInput"
+	xmlns="sap.m"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns:core="sap.ui.core"
+	xmlns:control="ui5.touch.controls.demo.control"
+	xmlns:f="sap.f"
+	xmlns:cards="sap.f.cards"
+	xmlns:tc="ui5.touch.controls"
+	core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
+	height="100%">
+	<f:DynamicPage
+		headerExpanded="true"
+		class="touchControlsPage">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading>
+					<Title text="{control>/fullName}" wrapping="true" />
+				</f:heading>
+				<f:expandedContent>
+					<Text text="{i18n>docPinInputSummary}" />
+				</f:expandedContent>
+				<f:snappedContent>
+					<Text text="{i18n>docPinInputSummary}" />
+				</f:snappedContent>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<HBox wrap="Wrap">
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						class="touchControlsFact sapUiMediumMarginEnd">
+						<Text
+							text="{= ${i18n>introExtends} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="{= !!${control>/extendsUrl} }">
+							<Link
+								text="{control>/extendsClass}"
+								href="{control>/extendsUrl}"
+								target="_blank"
+								enabled="{= !!${control>/extendsUrl} }" />
+						</control:LinkList>
+					</HBox>
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						visible="{control>/showOriginal}"
+						class="touchControlsFact sapUiMediumMarginEnd">
+						<Text
+							text="{= ${i18n>introOriginalLabel} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="{= !!${control>/docUrl} }">
+							<Link
+								text="{control>/replaces}"
+								href="{control>/docUrl}"
+								target="_blank"
+								enabled="{= !!${control>/docUrl} }" />
+						</control:LinkList>
+					</HBox>
+					<ObjectAttribute
+						title="{i18n>introSince}"
+						text="{control>/since}"
+						class="sapUiMediumMarginEnd" />
+					<ObjectAttribute
+						title="{i18n>introVisibility}"
+						text="{control>/visibility}"
+						class="sapUiMediumMarginEnd" />
+					<!-- A class is written in more than one file - what it does and what
+					     it looks like - so this fact carries a link per file, written as
+					     an enumeration. -->
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						class="touchControlsFact">
+						<Text
+							text="{= ${i18n>introSource} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="true" links="{control>/sources}">
+							<Link
+								text="{control>file}"
+								href="{control>url}"
+								target="_blank" />
+						</control:LinkList>
+					</HBox>
+				</HBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox width="100%">
+				<Text
+					text="{i18n>docPinInputDescription}"
+					class="sapUiSmallMarginBottom" />
+				<HBox
+					width="100%"
+					wrap="Wrap"
+					class="touchControlsCardRow touchControlsPlaygroundRow">
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{i18n>optionsTitle}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<core:Fragment
+									fragmentName="ui5.touch.controls.demo.view.SizeOption"
+									type="XML" />
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblLength}" width="120px" />
+									<StepInput
+										value="{json>/length}"
+										min="3"
+										max="8"
+										step="1" />
+								</HBox>
+								<core:Fragment
+									fragmentName="ui5.touch.controls.demo.view.ValueStateOption"
+									type="XML" />
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblBehavior}" width="120px" />
+									<CheckBox text="{i18n>cbMasked}" selected="{json>/masked}" />
+									<CheckBox text="{i18n>cbEnabled}" selected="{json>/enabled}" />
+									<CheckBox text="{i18n>cbEditable}" selected="{json>/editable}" />
+									<CheckBox text="{i18n>cbKeyboard}" selected="{json>/showKeyboard}" />
+								</HBox>
+							</VBox>
+						</f:content>
+					</f:Card>
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{control>/fullName}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<Text
+									id="pinHint"
+									text="{i18n>pinHint}"
+									visible="{= ${json>/length} === 4 }"
+									class="sapUiTinyMarginBottom" />
+								<tc:PinInput
+									id="pin"
+									length="{json>/length}"
+									masked="{json>/masked}"
+									size="{json>/size}"
+									enabled="{json>/enabled}"
+									editable="{json>/editable}"
+									valueState="{json>/valueState}"
+									valueStateText="{json>/valueStateText}"
+									showKeyboard="{json>/showKeyboard}"
+									ariaLabelledBy="pinHint"
+									complete=".onComplete"
+									liveChange=".onLiveChange">
+									<tc:keyboard>
+										<tc:NumberPad size="{json>/size}" />
+									</tc:keyboard>
+								</tc:PinInput>
+							</VBox>
+						</f:content>
+					</f:Card>
+				</HBox>
+				<core:Fragment
+					fragmentName="ui5.touch.controls.demo.view.ApiCards"
+					type="XML" />
+				<core:Fragment
+					fragmentName="ui5.touch.controls.demo.view.ExampleCard"
+					type="XML" />
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

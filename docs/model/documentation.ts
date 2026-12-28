@@ -172,6 +172,15 @@ const controls: ControlDoc[] = [
 		descriptionKey: "docTextAreaDescription",
 	},
 	{
+		name: "Label",
+		replaces: "sap.m.Label",
+		extendsClass: "sap.m.Label",
+		since: "1.7.0",
+		summaryKey: "docLabelSummary",
+		originalKey: "docLabelOriginal",
+		descriptionKey: "docLabelDescription",
+	},
+	{
 		name: "Text",
 		replaces: "sap.m.Text",
 		extendsClass: "sap.ui.core.Control",
@@ -225,6 +234,30 @@ const controls: ControlDoc[] = [
 		descriptionKey: "docBarcodeInputDescription",
 	},
 	{
+		name: "ScanListener",
+		replaces: NEW_CONTROL,
+		extendsClass: "sap.ui.core.Element",
+		since: "1.7.0",
+		summaryKey: "docScanListenerSummary",
+		descriptionKey: "docScanListenerDescription",
+	},
+	{
+		name: "PinInput",
+		replaces: NEW_CONTROL,
+		extendsClass: "sap.ui.core.Control",
+		since: "1.7.0",
+		summaryKey: "docPinInputSummary",
+		descriptionKey: "docPinInputDescription",
+	},
+	{
+		name: "HoldButton",
+		replaces: NEW_CONTROL,
+		extendsClass: "ui5.touch.controls.Button",
+		since: "1.7.0",
+		summaryKey: "docHoldButtonSummary",
+		descriptionKey: "docHoldButtonDescription",
+	},
+	{
 		name: "Keyboard",
 		replaces: NEW_CONTROL,
 		extendsClass: "ui5.touch.controls.KeyboardBase",
@@ -275,6 +308,15 @@ const controls: ControlDoc[] = [
 		summaryKey: "docQuickDialogSummary",
 		descriptionKey: "docQuickDialogDescription",
 	},
+	{
+		name: "DefaultSize",
+		replaces: NEW_CONTROL,
+		isClass: true,
+		extendsClass: "sap.ui.base.Object",
+		since: "1.7.0",
+		summaryKey: "docDefaultSizeSummary",
+		descriptionKey: "docDefaultSizeDescription",
+	},
 ];
 
 /** rebuilds of sap.m controls */
@@ -289,7 +331,7 @@ export const classControls: ControlDoc[] = controls.filter(
 
 /** the controls that exist only in this library */
 export const newControls: ControlDoc[] = controls.filter(
-	(control) => control.replaces === NEW_CONTROL && !control.isBase,
+	(control) => control.replaces === NEW_CONTROL && !control.isBase && !control.isClass,
 );
 
 export const themes: ThemeDoc[] = [
@@ -328,6 +370,18 @@ export const themes: ThemeDoc[] = [
 		id: "sap_fiori_3_dark",
 		supported: true,
 		noteKey: "docThemeFiori3Dark",
+	},
+	{
+		name: "Fiori 3 High Contrast Black",
+		id: "sap_fiori_3_hcb",
+		supported: true,
+		noteKey: "docThemeHorizonHcb",
+	},
+	{
+		name: "Fiori 3 High Contrast White",
+		id: "sap_fiori_3_hcw",
+		supported: true,
+		noteKey: "docThemeHorizonHcw",
 	},
 ];
 
@@ -368,8 +422,8 @@ export interface SourceFile {
  *
  * The three keyboards are drawn by the sheet of the class they descend from -
  * a key looks the same whichever of them put it there - and a class that
- * builds its user interface from other controls has no sheet of its own,
- * which the empty string says.
+ * builds its user interface from other controls, or shows nothing at all, has
+ * no sheet of its own, which the empty string says.
  */
 const STYLE_SHEETS: Record<string, string> = {
 	Keyboard: "Keyboard",
@@ -377,6 +431,8 @@ const STYLE_SHEETS: Record<string, string> = {
 	CustomKeyboard: "Keyboard",
 	KeyboardBase: "Keyboard",
 	QuickDialog: "",
+	ScanListener: "",
+	DefaultSize: "",
 };
 
 /**

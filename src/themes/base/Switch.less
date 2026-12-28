@@ -23,12 +23,24 @@
 	margin: 0.5rem 0;
 	outline: none;
 	cursor: pointer;
-	border: var(--sapButton_BorderWidth) solid;
+	border: @sapButton_BorderWidth solid;
 	border-radius: 62.5rem;
 	font-family: @sapFontFamily;
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
+}
+
+/* the switch is lower than the other controls of its size, a finger hits it
+   as easily all the same */
+.sizedSwitch::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	height: ~"max(100%, var(--sized-height))";
+	transform: translateY(-50%);
 }
 
 /* the handle carries the label, so the text travels with it - the way the
@@ -48,6 +60,12 @@
 	border-radius: 62.5rem;
 	overflow: hidden;
 	transition: left 0.125s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sizedSwitchHandle {
+		transition: none;
+	}
 }
 
 .sizedSwitchOn .sizedSwitchHandle {
@@ -175,7 +193,7 @@
 	content: "";
 	position: absolute;
 	inset: ~"calc(-1 * (var(--sized-switch-inset) + 0.125rem))";
-	border: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) @sapContent_FocusColor;
+	border: @sapContent_FocusWidth @sapContent_FocusStyle @sapContent_FocusColor;
 	border-radius: 62.5rem;
 	pointer-events: none;
 }

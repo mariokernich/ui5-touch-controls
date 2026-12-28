@@ -44,6 +44,11 @@ declare module "./SignaturePad" {
         showClearButton?: boolean | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * Shows the button that takes back the last stroke.
+         */
+        showUndoButton?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
          * Indicates whether the user can sign.
          */
         enabled?: boolean | PropertyBindingInfo | `{${string}}`;
@@ -55,8 +60,14 @@ declare module "./SignaturePad" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
-         * Touch size: it scales the stroke, the placeholder and the clear
-        button.
+         * The text below the pad that explains the
+        <code>valueState</code>, e.g. that the signature is missing.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
+         * Touch size: it scales the stroke, the placeholder and the
+        buttons.
          */
         size?: SizeMode | PropertyBindingInfo | `{${string}}`;
 
@@ -69,7 +80,8 @@ declare module "./SignaturePad" {
         ariaLabelledBy?: Control | string | (Control | string)[];
 
         /**
-         * Fired when a stroke is finished and when the pad is cleared.
+         * Fired when a stroke is finished or taken back, and when the pad
+        is cleared.
          */
         change?: (event: SignaturePad$ChangeEvent) => void;
     }
@@ -146,6 +158,18 @@ declare module "./SignaturePad" {
          */
         setShowClearButton(showClearButton: boolean): this;
 
+        // property: showUndoButton
+
+        /**
+         * Shows the button that takes back the last stroke.
+         */
+        getShowUndoButton(): boolean;
+
+        /**
+         * Shows the button that takes back the last stroke.
+         */
+        setShowUndoButton(showUndoButton: boolean): this;
+
         // property: enabled
 
         /**
@@ -172,17 +196,31 @@ declare module "./SignaturePad" {
          */
         setValueState(valueState: ValueState): this;
 
+        // property: valueStateText
+
+        /**
+         * The text below the pad that explains the
+        <code>valueState</code>, e.g. that the signature is missing.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the pad that explains the
+        <code>valueState</code>, e.g. that the signature is missing.
+         */
+        setValueStateText(valueStateText: string): this;
+
         // property: size
 
         /**
-         * Touch size: it scales the stroke, the placeholder and the clear
-        button.
+         * Touch size: it scales the stroke, the placeholder and the
+        buttons.
          */
         getSize(): SizeMode;
 
         /**
-         * Touch size: it scales the stroke, the placeholder and the clear
-        button.
+         * Touch size: it scales the stroke, the placeholder and the
+        buttons.
          */
         setSize(size: SizeMode): this;
 
@@ -223,29 +261,34 @@ declare module "./SignaturePad" {
         // event: change
 
         /**
-         * Fired when a stroke is finished and when the pad is cleared.
+         * Fired when a stroke is finished or taken back, and when the pad
+        is cleared.
          */
         attachChange(fn: (event: SignaturePad$ChangeEvent) => void, listener?: object): this;
 
         /**
-         * Fired when a stroke is finished and when the pad is cleared.
+         * Fired when a stroke is finished or taken back, and when the pad
+        is cleared.
          */
         attachChange<CustomDataType extends object>(data: CustomDataType, fn: (event: SignaturePad$ChangeEvent, data: CustomDataType) => void, listener?: object): this;
 
         /**
-         * Fired when a stroke is finished and when the pad is cleared.
+         * Fired when a stroke is finished or taken back, and when the pad
+        is cleared.
          */
         detachChange(fn: (event: SignaturePad$ChangeEvent) => void, listener?: object): this;
 
         /**
-         * Fired when a stroke is finished and when the pad is cleared.
+         * Fired when a stroke is finished or taken back, and when the pad
+        is cleared.
          */
         fireChange(parameters?: SignaturePad$ChangeEventParameters): this;
     }
 
     /**
      * Interface describing the parameters of SignaturePad's 'change' event.
-     * Fired when a stroke is finished and when the pad is cleared.
+     * Fired when a stroke is finished or taken back, and when the pad
+    is cleared.
      */
     export interface SignaturePad$ChangeEventParameters {
         value?: string;
@@ -254,7 +297,8 @@ declare module "./SignaturePad" {
 
     /**
      * Type describing the SignaturePad's 'change' event.
-     * Fired when a stroke is finished and when the pad is cleared.
+     * Fired when a stroke is finished or taken back, and when the pad
+    is cleared.
      */
     export type SignaturePad$ChangeEvent = Event<SignaturePad$ChangeEventParameters>;
 }

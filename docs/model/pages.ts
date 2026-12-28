@@ -76,6 +76,7 @@ export const portedPages: PageInfo[] = [
 	{ key: "Input", text: "Input", icon: "sap-icon://demo/input" },
 	{ key: "TextArea", text: "TextArea", icon: "sap-icon://demo/text-area" },
 	{ key: "StepInput", text: "StepInput", icon: "sap-icon://demo/step-input" },
+	{ key: "Label", text: "Label", icon: "sap-icon://demo/label" },
 	{ key: "Text", text: "Text", icon: "sap-icon://demo/text" },
 	{ key: "Link", text: "Link", icon: "sap-icon://demo/link" },
 	{ key: "Toolbar", text: "Toolbar", icon: "sap-icon://demo/toolbar" },
@@ -86,7 +87,7 @@ export const portedPages: PageInfo[] = [
 	},
 ];
 
-/** the controls that have no sap.m equivalent */
+/** the controls and elements that have no sap.m equivalent */
 export const additionalPages: PageInfo[] = [
 	{ key: "Keyboard", text: "Keyboard", icon: "sap-icon://demo/keyboard" },
 	{ key: "NumberPad", text: "NumberPad", icon: "sap-icon://demo/number-pad" },
@@ -103,6 +104,9 @@ export const additionalPages: PageInfo[] = [
 		icon: "sap-icon://demo/keyboard-base",
 	},
 	{ key: "BarcodeInput", text: "BarcodeInput", icon: "sap-icon://demo/barcode-input" },
+	{ key: "ScanListener", text: "ScanListener", icon: "sap-icon://demo/scan-listener" },
+	{ key: "PinInput", text: "PinInput", icon: "sap-icon://demo/pin-input" },
+	{ key: "HoldButton", text: "HoldButton", icon: "sap-icon://demo/hold-button" },
 	{ key: "SignaturePad", text: "SignaturePad", icon: "sap-icon://demo/signature-pad" },
 ];
 
@@ -112,6 +116,7 @@ export const additionalPages: PageInfo[] = [
  */
 export const classPages: PageInfo[] = [
 	{ key: "QuickDialog", text: "QuickDialog", icon: "sap-icon://demo/quick-dialog" },
+	{ key: "DefaultSize", text: "DefaultSize", icon: "sap-icon://demo/default-size" },
 ];
 
 /** the order used by the previous/next buttons in the header */

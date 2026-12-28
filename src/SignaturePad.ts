@@ -6,8 +6,16 @@ import ResizeHandler from "sap/ui/core/ResizeHandler";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import Button from "./Button";
+import { getShownValueState, renderDescription, renderStateText } from "./field";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
+
+/** what draws the stroke that is being made */
+interface ActivePointer {
+	id: number;
+	type: string;
+}
 
 /**
  * A field to sign in with a finger or a stylus.
@@ -18,8 +26,12 @@ import { ISized, SizeMode, sizeClass } from "./library";
  * and hands the result over as a PNG data URL in <code>value</code>, so it can
  * be bound to a model and sent to the backend like any other value.
  *
- * The stroke width, the placeholder and the clear button follow the library's
+ * The stroke width, the placeholder and the buttons follow the library's
  * central <code>size</code> property, so the pad matches the rest of the form.
+ *
+ * One finger draws at a time, a second one on the pad is left out. Whoever
+ * signs with a pen can rest the hand on the pad: from the first stroke of a
+ * pen on, fingers draw nothing until the pad is empty again.
  *
  * @namespace ui5.touch.controls
  */
@@ -27,6 +39,10 @@ export default class SignaturePad extends Control implements ISized {
 	/** the signature as it is drawn, so a resize can restore it */
 	private strokes: { x: number; y: number }[][] = [];
 	private currentStroke: { x: number; y: number }[] | null = null;
+	/** the finger or pen the current stroke belongs to */
+	private activePointer: ActivePointer | null = null;
+	/** whether a pen has drawn on the pad, fingers are a resting hand then */
+	private signedWithPen = false;
 	private resizeRegistration: string | null = null;
 	// These two are written by init, which UI5 calls from the constructor of
 	// the base class - that is, before the field declarations of this class
@@ -40,6 +56,7 @@ export default class SignaturePad extends Control implements ISized {
 		down: (event: PointerEvent) => void;
 		move: (event: PointerEvent) => void;
 		up: (event: PointerEvent) => void;
+		cancel: (event: PointerEvent) => void;
 	} | null = null;
 
 	static readonly metadata: MetadataOptions = {
@@ -87,6 +104,14 @@ export default class SignaturePad extends Control implements ISized {
 				defaultValue: true,
 			},
 			/**
+			 * Shows the button that takes back the last stroke.
+			 */
+			showUndoButton: {
+				type: "boolean",
+				group: "Appearance",
+				defaultValue: false,
+			},
+			/**
 			 * Indicates whether the user can sign.
 			 */
 			enabled: { type: "boolean", group: "Behavior", defaultValue: true },
@@ -100,8 +125,13 @@ export default class SignaturePad extends Control implements ISized {
 				defaultValue: ValueState.None,
 			},
 			/**
-			 * Touch size: it scales the stroke, the placeholder and the clear
-			 * button.
+			 * The text below the pad that explains the
+			 * <code>valueState</code>, e.g. that the signature is missing.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
+			/**
+			 * Touch size: it scales the stroke, the placeholder and the
+			 * buttons.
 			 */
 			size: {
 				type: "ui5.touch.controls.SizeMode",
@@ -114,6 +144,14 @@ export default class SignaturePad extends Control implements ISized {
 			 * The button that clears the pad.
 			 */
 			_clearButton: {
+				type: "ui5.touch.controls.Button",
+				multiple: false,
+				visibility: "hidden",
+			},
+			/**
+			 * The button that takes back the last stroke.
+			 */
+			_undoButton: {
 				type: "ui5.touch.controls.Button",
 				multiple: false,
 				visibility: "hidden",
@@ -134,13 +172,14 @@ export default class SignaturePad extends Control implements ISized {
 		},
 		events: {
 			/**
-			 * Fired when a stroke is finished and when the pad is cleared.
+			 * Fired when a stroke is finished or taken back, and when the pad
+			 * is cleared.
 			 */
 			change: {
 				parameters: {
 					/**
-					 * The signature as a PNG data URL, empty when the pad was
-					 * cleared.
+					 * The signature as a PNG data URL, empty when nothing is
+					 * left on the pad.
 					 */
 					value: { type: "string" },
 					/**
@@ -159,6 +198,14 @@ export default class SignaturePad extends Control implements ISized {
 	}
 
 	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
 	 * Puts the hint of the library on the pad.
 	 *
 	 * It is written into the property rather than filled in while rendering,
@@ -174,7 +221,7 @@ export default class SignaturePad extends Control implements ISized {
 		this.libraryPlaceholder = getText("SIGNATUREPAD_PLACEHOLDER");
 		this.setProperty("placeholder", this.libraryPlaceholder, true);
 		this.detachTextChange = attachTextChange(() => {
-			// the tooltip of the clear button is read while rendering
+			// the tooltips of the buttons are read while rendering
 			this.invalidate();
 			// only the hint of the library follows the language. Where the
 			// placeholder reads anything else, the application wrote it, and
@@ -199,13 +246,63 @@ export default class SignaturePad extends Control implements ISized {
 	 */
 	clear(): this {
 		this.strokes = [];
-		this.currentStroke = null;
-		this.redraw();
-		this.setProperty("value", "", true);
-		this.updateEmptyState();
-		this.fireChange({ value: "", signed: false });
+		this.endStroke();
+		this.showStrokes();
+		this.reportChange();
 
 		return this;
+	}
+
+	/**
+	 * Takes back the last stroke and fires <code>change</code>. On an empty
+	 * pad it does nothing.
+	 */
+	undo(): this {
+		if (this.strokes.length === 0) {
+			return this;
+		}
+
+		// a stroke that is still being drawn is the last one as well
+		this.strokes.pop();
+		this.endStroke();
+		this.showStrokes();
+		this.reportChange();
+
+		return this;
+	}
+
+	/** nothing draws any more, what was drawn stays */
+	private endStroke(): void {
+		this.currentStroke = null;
+		this.activePointer = null;
+	}
+
+	/** takes the stroke that is being drawn off the pad */
+	private discardStroke(): void {
+		if (this.currentStroke) {
+			this.strokes.pop();
+			this.endStroke();
+			this.showStrokes();
+		}
+	}
+
+	/** brings the pad in line with the strokes */
+	private showStrokes(): void {
+		if (this.strokes.length === 0) {
+			// the next one to sign may use a finger again
+			this.signedWithPen = false;
+		}
+		this.redraw();
+		this.updateEmptyState();
+	}
+
+	/** puts what is on the pad into the value and tells the application */
+	private reportChange(): void {
+		const signed = this.isSigned();
+		const value = signed ? (this.getCanvas()?.toDataURL("image/png") ?? "") : "";
+
+		this.setProperty("value", value, true);
+		this.fireChange({ value, signed });
 	}
 
 	/**
@@ -259,25 +356,61 @@ export default class SignaturePad extends Control implements ISized {
 		return this.getDomRef()?.querySelector("canvas") ?? null;
 	}
 
-	private getClearButton(): Button {
-		let button = this.getAggregation("_clearButton") as Button | null;
+	/**
+	 * One of the buttons in the corner of the pad, made on first use.
+	 */
+	private getCornerButton(
+		aggregation: "_clearButton" | "_undoButton",
+		settings: { id: string; icon: string; tooltip: string; press: () => void },
+	): Button {
+		let button = this.getAggregation(aggregation) as Button | null;
 
 		if (!button) {
-			button = new Button(this.getId() + "-clear", {
-				icon: "sap-icon://eraser",
-				press: () => {
-					this.clear();
-				},
+			button = new Button(`${this.getId()}-${settings.id}`, {
+				icon: settings.icon,
+				press: settings.press,
 			});
-			button.addStyleClass("sizedSignaturePadClear");
-			this.setAggregation("_clearButton", button, true);
+			button.addStyleClass("sizedSignaturePadButton");
+			this.setAggregation(aggregation, button, true);
 		}
 
 		button.setSize(this.getSize());
 		button.setEnabled(this.getEnabled());
-		button.setTooltip(getText("SIGNATUREPAD_CLEAR"));
+		button.setTooltip(getText(settings.tooltip));
 
 		return button;
+	}
+
+	/** the buttons in the corner, the one that clears the pad outermost */
+	private getCornerButtons(): Button[] {
+		const buttons: Button[] = [];
+
+		if (this.getShowUndoButton()) {
+			buttons.push(
+				this.getCornerButton("_undoButton", {
+					id: "undo",
+					icon: "sap-icon://undo",
+					tooltip: "SIGNATUREPAD_UNDO",
+					press: () => {
+						this.undo();
+					},
+				}),
+			);
+		}
+		if (this.getShowClearButton()) {
+			buttons.push(
+				this.getCornerButton("_clearButton", {
+					id: "clear",
+					icon: "sap-icon://eraser",
+					tooltip: "SIGNATUREPAD_CLEAR",
+					press: () => {
+						this.clear();
+					},
+				}),
+			);
+		}
+
+		return buttons;
 	}
 
 	onAfterRendering(): void {
@@ -289,7 +422,11 @@ export default class SignaturePad extends Control implements ISized {
 
 		this.detachPointerListeners(canvas);
 
-		if (this.getEnabled()) {
+		if (!this.getEnabled()) {
+			// nobody hears the finger come up on a pad that was disabled under
+			// it, so its stroke ends here
+			this.discardStroke();
+		} else {
 			this.pointerListeners = {
 				down: (event: PointerEvent) => {
 					this.onPointerDown(event, canvas);
@@ -297,15 +434,18 @@ export default class SignaturePad extends Control implements ISized {
 				move: (event: PointerEvent) => {
 					this.onPointerMove(event, canvas);
 				},
-				up: () => {
-					this.onPointerUp();
+				up: (event: PointerEvent) => {
+					this.onPointerUp(event);
+				},
+				cancel: (event: PointerEvent) => {
+					this.onPointerCancel(event);
 				},
 			};
 
 			canvas.addEventListener("pointerdown", this.pointerListeners.down);
 			canvas.addEventListener("pointermove", this.pointerListeners.move);
 			canvas.addEventListener("pointerup", this.pointerListeners.up);
-			canvas.addEventListener("pointercancel", this.pointerListeners.up);
+			canvas.addEventListener("pointercancel", this.pointerListeners.cancel);
 		}
 
 		if (this.resizeRegistration) {
@@ -337,7 +477,7 @@ export default class SignaturePad extends Control implements ISized {
 			canvas.removeEventListener("pointerdown", this.pointerListeners.down);
 			canvas.removeEventListener("pointermove", this.pointerListeners.move);
 			canvas.removeEventListener("pointerup", this.pointerListeners.up);
-			canvas.removeEventListener("pointercancel", this.pointerListeners.up);
+			canvas.removeEventListener("pointercancel", this.pointerListeners.cancel);
 		}
 		this.pointerListeners = null;
 	}
@@ -351,24 +491,57 @@ export default class SignaturePad extends Control implements ISized {
 		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 	}
 
+	/**
+	 * Whether what comes down on the pad draws, while something else may still
+	 * be on it.
+	 */
+	private isDrawing(event: PointerEvent): boolean {
+		const active = this.activePointer;
+
+		// the hand that holds the pen rests on the pad
+		if (event.pointerType === "touch" && this.signedWithPen) {
+			return false;
+		}
+		if (!active) {
+			return true;
+		}
+
+		return (
+			// the hand was there first, but it is the pen that signs
+			(event.pointerType === "pen" && active.type === "touch") ||
+			// a pointer that comes down again has been up in between, and the
+			// first finger on the screen is alone there - the pad has missed
+			// how the last stroke ended
+			event.pointerId === active.id ||
+			(event.isPrimary && event.pointerType === active.type)
+		);
+	}
+
 	private onPointerDown(event: PointerEvent, canvas: HTMLCanvasElement): void {
 		// the secondary mouse buttons open menus, they do not draw
 		if (event.pointerType === "mouse" && event.button !== 0) {
 			return;
 		}
 
-		// the pointer keeps sending to the canvas even when it leaves it, and
 		// the browser must not scroll the page while a signature is drawn
-		canvas.setPointerCapture(event.pointerId);
 		event.preventDefault();
 
+		if (!this.isDrawing(event)) {
+			return;
+		}
+
+		this.discardStroke();
+		// the pointer keeps sending to the canvas even when it leaves it
+		canvas.setPointerCapture(event.pointerId);
+
+		this.activePointer = { id: event.pointerId, type: event.pointerType };
 		this.currentStroke = [this.getPoint(event, canvas)];
 		this.strokes.push(this.currentStroke);
 		this.updateEmptyState();
 	}
 
 	private onPointerMove(event: PointerEvent, canvas: HTMLCanvasElement): void {
-		if (!this.currentStroke) {
+		if (!this.currentStroke || event.pointerId !== this.activePointer?.id) {
 			return;
 		}
 
@@ -377,27 +550,33 @@ export default class SignaturePad extends Control implements ISized {
 		this.redraw();
 	}
 
-	private onPointerUp(): void {
-		if (!this.currentStroke) {
+	private onPointerUp(event: PointerEvent): void {
+		if (!this.currentStroke || event.pointerId !== this.activePointer?.id) {
 			return;
 		}
 
 		// a tap without a movement is not a stroke
 		if (this.currentStroke.length < 2) {
-			this.strokes.pop();
-			this.currentStroke = null;
-			this.redraw();
-			this.updateEmptyState();
+			this.discardStroke();
 			return;
 		}
 
-		this.currentStroke = null;
+		if (this.activePointer.type === "pen") {
+			this.signedWithPen = true;
+		}
+		this.endStroke();
+		this.reportChange();
+	}
 
-		const canvas = this.getCanvas();
-		const value = canvas ? canvas.toDataURL("image/png") : "";
-
-		this.setProperty("value", value, true);
-		this.fireChange({ value, signed: true });
+	/**
+	 * The device takes the pointer away: it has found out that it was the palm
+	 * of the hand, or it needs it for a gesture of its own. Either way it was
+	 * not meant as a stroke.
+	 */
+	private onPointerCancel(event: PointerEvent): void {
+		if (event.pointerId === this.activePointer?.id) {
+			this.discardStroke();
+		}
 	}
 
 	/**
@@ -448,35 +627,51 @@ export default class SignaturePad extends Control implements ISized {
 	 * never interrupted.
 	 */
 	private updateEmptyState(): void {
-		this.getDomRef()?.classList.toggle("sizedSignaturePadSigned", this.isSigned());
+		this.getDomRef("frame")?.classList.toggle(
+			"sizedSignaturePadSigned",
+			this.isSigned(),
+		);
 	}
 
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: SignaturePad) {
-			const enabled = control.getEnabled();
-			const valueState = control.getValueState();
+			const height = control.getHeight();
+			// a share of the room around the pad is a matter of the whole
+			// control, a height of its own is one of the frame: a text below
+			// it does not take anything away from the signature
+			const isShare = height.includes("%");
+			const valueState = getShownValueState(control);
 
 			rm.openStart("div", control);
+			rm.class("sizedField");
 			rm.class("sizedSignaturePad");
 			rm.class(sizeClass(control.getSize()));
+			rm.style("width", control.getWidth());
+			if (isShare) {
+				rm.style("height", height);
+			}
+			// without a role the pad could not carry a name
+			rm.attr("role", "group");
+			renderLabels(rm, control);
+			renderDescription(rm, control);
+			rm.openEnd();
 
-			if (!enabled) {
+			rm.openStart("div", control.getId() + "-frame");
+			rm.class("sizedSignaturePadFrame");
+			if (!control.getEnabled()) {
 				rm.class("sizedSignaturePadDisabled");
 			}
-			if (valueState !== ValueState.None && enabled) {
+			if (valueState !== ValueState.None) {
 				rm.class("sizedSignaturePadState");
 				rm.class(`sizedSignaturePad${valueState}`);
 			}
 			if (control.isSigned()) {
 				rm.class("sizedSignaturePadSigned");
 			}
-
-			rm.style("height", control.getHeight());
-			rm.style("width", control.getWidth());
-			// without a role the pad could not carry a name
-			rm.attr("role", "group");
-			renderLabels(rm, control);
+			if (!isShare) {
+				rm.style("height", height);
+			}
 			rm.openEnd();
 
 			// a canvas is no void element: without its end tag, a rendering
@@ -501,10 +696,20 @@ export default class SignaturePad extends Control implements ISized {
 				rm.close("span");
 			}
 
-			if (control.getShowClearButton()) {
-				rm.renderControl(control.getClearButton());
+			const buttons = control.getCornerButtons();
+
+			if (buttons.length > 0) {
+				rm.openStart("div", control.getId() + "-buttons");
+				rm.class("sizedSignaturePadButtons");
+				rm.openEnd();
+				for (const button of buttons) {
+					rm.renderControl(button);
+				}
+				rm.close("div");
 			}
 
+			rm.close("div");
+			renderStateText(rm, control);
 			rm.close("div");
 		},
 	};

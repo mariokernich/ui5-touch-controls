@@ -3,6 +3,7 @@ import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * A simplified variant of <code>sap.m.Link</code> for touch devices.
@@ -91,6 +92,14 @@ export default class Link extends Control implements ISized {
 	constructor(id?: string, settings?: $LinkSettings);
 	constructor(id?: string, settings?: $LinkSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
 	}
 
 	/**

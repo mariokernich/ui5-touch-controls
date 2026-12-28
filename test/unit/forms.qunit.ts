@@ -31,8 +31,10 @@ import Button from "ui5/touch/controls/Button";
 import CheckBox from "ui5/touch/controls/CheckBox";
 import ComboBox from "ui5/touch/controls/ComboBox";
 import DatePicker from "ui5/touch/controls/DatePicker";
+import HoldButton from "ui5/touch/controls/HoldButton";
 import Input from "ui5/touch/controls/Input";
 import Link from "ui5/touch/controls/Link";
+import PinInput from "ui5/touch/controls/PinInput";
 import RadioButton from "ui5/touch/controls/RadioButton";
 import RadioButtonGroup from "ui5/touch/controls/RadioButtonGroup";
 import SegmentedButton from "ui5/touch/controls/SegmentedButton";
@@ -56,6 +58,8 @@ interface Field {
 	fillsCell: boolean;
 	/** makes the sap.m original, for a control that has one */
 	original?: () => Control;
+	/** whether the control keeps its width where the original gives it up */
+	keepsWidth?: boolean;
 }
 
 /**
@@ -89,6 +93,7 @@ const FIELDS: Record<string, Field> = {
 		original: () => new SapMDatePicker(),
 		fillsCell: true,
 	},
+	HoldButton: { create: () => new HoldButton({ text: "Stop" }), fillsCell: true },
 	Input: {
 		create: () => new Input(),
 		original: () => new SapMInput(),
@@ -99,6 +104,8 @@ const FIELDS: Record<string, Field> = {
 		original: () => new SapMLink({ text: "More" }),
 		fillsCell: false,
 	},
+	// a box for a digit does not get wider than it is tall
+	PinInput: { create: () => new PinInput(), fillsCell: false, keepsWidth: true },
 	RadioButton: {
 		create: () => new RadioButton(),
 		original: () => new SapMRadioButton(),
@@ -134,13 +141,16 @@ const FIELDS: Record<string, Field> = {
 		fillsCell: true,
 	},
 	SignaturePad: { create: () => new SignaturePad(), fillsCell: true },
-	// these three have no width of their own to be adjusted; the text is a
-	// block and takes the line it is in
+	// its buttons are at the ends, and across the width of a cell they would be
+	// too far apart for a hand - that of sap.m has them close together
 	StepInput: {
 		create: () => new StepInput(),
 		original: () => new SapMStepInput(),
 		fillsCell: false,
+		keepsWidth: true,
 	},
+	// these two have no width of their own to be adjusted; the text is a block
+	// and takes the line it is in
 	Switch: {
 		create: () => new Switch(),
 		original: () => new SapMSwitch(),
@@ -226,7 +236,7 @@ QUnit.module("in a form", {
 	afterEach: cleanUp,
 });
 
-for (const [name, { create, original, fillsCell }] of Object.entries(FIELDS)) {
+for (const [name, { create, original, fillsCell, keepsWidth }] of Object.entries(FIELDS)) {
 	QUnit.test(`${name} is content of a ColumnLayout`, (assert) => {
 		const control = create();
 
@@ -279,7 +289,7 @@ for (const [name, { create, original, fillsCell }] of Object.entries(FIELDS)) {
 			assert.ok(sapM.isA("sap.ui.core.IFormContent"), "the original is form content");
 			assert.strictEqual(
 				Boolean(control.getFormDoNotAdjustWidth?.()),
-				Boolean(sapM.getFormDoNotAdjustWidth?.()),
+				keepsWidth ?? Boolean(sapM.getFormDoNotAdjustWidth?.()),
 			);
 
 			control.destroy();
@@ -338,9 +348,9 @@ QUnit.test("a tap on the label of a Select puts the focus on it", (assert) => {
 
 	tap(label);
 
-	assert.strictEqual(document.activeElement, select.getDomRef());
+	assert.strictEqual(document.activeElement, select.getFocusDomRef());
 	assert.strictEqual(
-		select.getDomRef()?.getAttribute("aria-expanded"),
+		select.getFocusDomRef()?.getAttribute("aria-expanded"),
 		"false",
 		"the list stays closed",
 	);
@@ -352,7 +362,7 @@ QUnit.test("the label of a disabled Select does not focus it", (assert) => {
 	place(formOf(new ColumnLayout(), select));
 	tap(labelOf(select));
 
-	assert.notStrictEqual(document.activeElement, select.getDomRef());
+	assert.notStrictEqual(document.activeElement, select.getFocusDomRef());
 });
 
 /**
@@ -417,11 +427,13 @@ const NAMED: Record<string, NamedField> = {
 		original: FIELDS.DatePicker.original,
 		name: "Label",
 	},
+	HoldButton: { create: FIELDS.HoldButton.create, name: "Label Stop" },
 	Input: {
 		create: FIELDS.Input.create,
 		original: FIELDS.Input.original,
 		name: "Label",
 	},
+	PinInput: { create: FIELDS.PinInput.create, name: "Label" },
 	// sap.m adds "Off" up to UI5 1.120, which aria-checked says as well
 	Switch: { create: () => new Switch(), name: "Label" },
 	"Switch with texts": {

@@ -4,6 +4,7 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import { fitDialogBars } from "./fitDialogBars";
 import { fitPageBars } from "./fitPageBars";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * @namespace ui5.touch.controls
@@ -45,6 +46,14 @@ export default class Toolbar extends ToolbarBase implements ISized {
 		super(id, settings);
 	}
 
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
 	onAfterRendering(event: jQuery.Event): void {
 		super.onAfterRendering(event);
 		fitDialogBars(this);
@@ -64,6 +73,8 @@ export default class Toolbar extends ToolbarBase implements ISized {
 			rm.class("sapMIBar");
 			rm.class("sizedToolbar");
 			rm.class(sizeClass(control.getSize()));
+			rm.style("width", control.getWidth());
+			rm.style("height", control.getHeight());
 			rm.openEnd();
 
 			control.getContent().forEach(function (oControl) {

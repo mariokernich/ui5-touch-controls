@@ -44,7 +44,7 @@
 
 			/* Layout only. The colors come from the theme through the sap.m
 			   controls - a custom property such as var(--sapGroup_...) is no
-			   help here, as up to UI5 1.120 the themes do not put them into
+			   help here, as up to UI5 1.124 the themes do not put them into
 			   their stylesheet, and the page has to look the same from 1.102
 			   on. Where a line is needed, a grey at low opacity works on a
 			   light and on a dark theme alike. */
@@ -99,6 +99,19 @@
 
 			.touchTestControls {
 				gap: 0.75rem;
+			}
+
+			/* a flex item is never narrower than what is in it, unless it is
+			   told that it may be */
+			.touchTestControls > .sapMFlexItem {
+				min-width: 0;
+				max-width: 100%;
+			}
+
+			/* a toolbar takes the width it is given, also on a phone that
+			   does not have it */
+			.touchTestControls .sizedToolbar {
+				max-width: 100%;
 			}
 
 			/* on a narrow screen the caption goes above the controls */

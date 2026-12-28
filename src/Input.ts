@@ -6,8 +6,12 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import RenderManager from "sap/ui/core/RenderManager";
 import FieldKeyboard from "./FieldKeyboard";
+import { setCaret } from "./caret";
+import { getShownValueState, renderStateText, renderValueState } from "./field";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { toNumberText, toNumberValue } from "./numberText";
+import { getEffectiveSize } from "./size";
 
 /**
  * A sized input control optimized for touch devices.
@@ -69,6 +73,11 @@ export default class Input extends Control implements ISized {
 				defaultValue: ValueState.None,
 			},
 			/**
+			 * The text below the field that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the value.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
+			/**
 			 * Width of the input field.
 			 */
 			width: {
@@ -90,21 +99,28 @@ export default class Input extends Control implements ISized {
 			 * a popover below the field while the field has the focus.
 			 *
 			 * Without a keyboard in that aggregation the property has no effect.
+			 * With one, the device does not bring up its own keyboard.
 			 */
 			showKeyboard: {
 				type: "boolean",
 				group: "Behavior",
 				defaultValue: false,
 			},
+			/**
+			 * The kind of keyboard the device brings up, as in the
+			 * <code>inputmode</code> of HTML. For the controls of this library
+			 * that are built around an input.
+			 */
+			_inputMode: { type: "string", defaultValue: "", visibility: "hidden" },
 		},
 		aggregations: {
 			/**
 			 * The on-screen keyboard shown while the field has the focus, if
 			 * {@link #getShowKeyboard showKeyboard} is set.
 			 *
-			 * The keyboard types into this field: its value is replaced with the
-			 * value of the field whenever the popover opens, every key press
-			 * fires <code>liveChange</code> and its Enter key fires
+			 * The keyboard types into this field, where the caret is or in place
+			 * of what is selected. Every key press fires
+			 * <code>liveChange</code> and its Enter key fires
 			 * <code>change</code> and <code>submit</code>. The
 			 * <code>maxLength</code> of the field is handed down to it.
 			 */
@@ -121,7 +137,7 @@ export default class Input extends Control implements ISized {
 			/**
 			 * The popover carrying the keyboard.
 			 */
-			_popover: {
+			_keyboardPopover: {
 				type: "sap.m.Popover",
 				multiple: false,
 				visibility: "hidden",
@@ -185,13 +201,22 @@ export default class Input extends Control implements ISized {
 		super(id, settings);
 	}
 
+	/**
+	 * The size of the field: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: Input) {
 			const id = control.getId();
 			const enabled = control.getEnabled();
 			const editable = control.getEditable();
-			const valueState = control.getValueState();
+			const valueState = getShownValueState(control);
+			const inputMode = control.getNativeInputMode();
 
 			// START: outer container (see sap.m.InputBaseRenderer.render)
 			rm.openStart("div", control);
@@ -213,7 +238,7 @@ export default class Input extends Control implements ISized {
 			rm.openStart("div", id + "-content");
 			rm.class("sizedInputContentWrapper");
 
-			if (valueState !== ValueState.None && enabled && editable) {
+			if (valueState !== ValueState.None) {
 				rm.class("sizedInputState");
 				rm.class(`sizedInput${valueState}`);
 			}
@@ -224,11 +249,15 @@ export default class Input extends Control implements ISized {
 			rm.voidStart("input", id + "-inner");
 			rm.class("sizedInputInner");
 			renderLabels(rm, control);
-			rm.attr("type", control.getType().toLowerCase());
+			renderValueState(rm, control);
+			rm.attr("type", control.getNativeType());
+			if (inputMode) {
+				rm.attr("inputmode", inputMode);
+			}
 			// always written, an empty one included: patching an input puts
 			// the value attribute into what the field shows, and a field the
 			// user has typed into would otherwise keep showing what was typed
-			rm.attr("value", control.getValue());
+			rm.attr("value", control.toFieldText(control.getValue()));
 
 			if (control.getPlaceholder()) {
 				rm.attr("placeholder", control.getPlaceholder());
@@ -247,6 +276,8 @@ export default class Input extends Control implements ISized {
 			// END: content wrapper
 			rm.close("div");
 
+			renderStateText(rm, control);
+
 			// END: outer container
 			rm.close("div");
 		},
@@ -255,10 +286,7 @@ export default class Input extends Control implements ISized {
 	init(): void {
 		this.lastChangeValue = "";
 		this.keyboardSupport = new FieldKeyboard(this, {
-			change: (value) => {
-				this.applyUserValue(value);
-				this.fireLiveChange({ value: value });
-			},
+			getInput: () => this.getInnerInput(),
 			// the keyboard stays open - the field still has the focus, and that
 			// is what decides whether the keyboard is shown
 			enter: () => {
@@ -266,6 +294,64 @@ export default class Input extends Control implements ISized {
 				this.fireSubmit({ value: this.getValue() });
 			},
 		});
+	}
+
+	/**
+	 * The keyboard the device brings up: none where the field shows one of its
+	 * own on the screen, or the other of this library is used with it.
+	 */
+	private getNativeInputMode(): string {
+		return this.keyboardSupport.canShow()
+			? "none"
+			: (this.getProperty("_inputMode") as string);
+	}
+
+	/**
+	 * The type of the native input. A number and an email field do not say
+	 * where their caret is, which the on-screen keyboard has to know, so with
+	 * one they are plain fields.
+	 */
+	private getNativeType(): string {
+		const type = this.getType();
+		const isPlain =
+			this.getNativeInputMode() === "none" &&
+			(type === InputType.Number || type === InputType.Email);
+
+		return (isPlain ? InputType.Text : type).toLowerCase();
+	}
+
+	/** whether the field takes numbers without the help of the browser */
+	private isPlainNumber(): boolean {
+		return this.getType() === InputType.Number && this.getNativeType() === "text";
+	}
+
+	/** what the native input shows for a value */
+	private toFieldText(value: string): string {
+		return this.isPlainNumber() ? toNumberText(value) : value;
+	}
+
+	/**
+	 * The value in the native input. What is no number is taken out of a
+	 * number field on the way.
+	 */
+	private readFieldText(input: HTMLInputElement): string {
+		if (!this.isPlainNumber()) {
+			return input.value;
+		}
+
+		const value = toNumberValue(input.value);
+		const text = toNumberText(value);
+
+		if (text !== input.value) {
+			const caret = toNumberValue(
+				input.value.slice(0, input.selectionStart ?? undefined),
+			).length;
+
+			input.value = text;
+			setCaret(input, caret);
+		}
+
+		return value;
 	}
 
 	/**
@@ -288,8 +374,10 @@ export default class Input extends Control implements ISized {
 		this.setProperty("value", value, true);
 
 		const input = this.getInnerInput();
-		if (input && input.value !== this.getValue()) {
-			input.value = this.getValue();
+		const text = this.toFieldText(this.getValue());
+
+		if (input && input.value !== text) {
+			input.value = text;
 		}
 	}
 
@@ -356,17 +444,17 @@ export default class Input extends Control implements ISized {
 	onBeforeRendering(): void {
 		// e.g. when showKeyboard is switched off while the popover is
 		// still open
-		if (!this.keyboardSupport.canShow()) {
-			this.keyboardSupport.close();
-		}
+		this.keyboardSupport.update();
 	}
 
 	oninput(): void {
 		const input = this.getInnerInput();
 
 		if (input) {
-			this.setProperty("value", input.value, true);
-			this.fireLiveChange({ value: input.value });
+			const value = this.readFieldText(input);
+
+			this.setProperty("value", value, true);
+			this.fireLiveChange({ value: value });
 		}
 	}
 
@@ -383,7 +471,7 @@ export default class Input extends Control implements ISized {
 	}
 
 	onfocusin(): void {
-		this.keyboardSupport.open();
+		this.keyboardSupport.handleFocusIn();
 	}
 
 	/**
@@ -395,17 +483,12 @@ export default class Input extends Control implements ISized {
 	}
 
 	onfocusout(event: FocusEvent): void {
-		// the focus can move into the popover itself, e.g. by tabbing onto a
-		// key - that is not leaving the field
-		if (this.keyboardSupport.contains(event.relatedTarget as Node | null)) {
-			return;
-		}
-
-		this.keyboardSupport.closeForFocusLoss();
 		// what was typed on the on-screen keyboard alone never made the field
 		// dirty in the eyes of the browser, which therefore fires no change of
 		// its own - this is that change
-		this.commitChange();
+		if (this.keyboardSupport.handleFocusOut(event)) {
+			this.commitChange();
+		}
 	}
 }
 

@@ -185,14 +185,32 @@ function card(name: string): Control {
 	}).addStyleClass("touchTestCard");
 }
 
-/** one case: the caption on the left, the controls on the right */
+/**
+ * One case: the caption on the left, the controls on the right. A control that
+ * shows no text of its own is named by the caption, as a field is by its label.
+ */
 function row(testRow: TestRow): Control {
+	const caption = new Text({ text: testRow.caption });
+
+	for (const control of testRow.controls) {
+		const metadata = control.getMetadata();
+		if (
+			metadata.getAllAssociations().ariaLabelledBy &&
+			!(metadata.hasProperty("text") && control.getProperty("text"))
+		) {
+			control.addAssociation("ariaLabelledBy", caption);
+		}
+	}
+
 	return new HBox({
 		items: [
-			new Text({ text: testRow.caption }).addStyleClass("touchTestCaption"),
+			caption.addStyleClass("touchTestCaption"),
 			new HBox({
 				wrap: FlexWrap.Wrap,
-				alignItems: FlexAlignItems.Center,
+				// a text below a field may be longer than the one next to it
+				alignItems: /with a text$/.test(testRow.caption)
+					? FlexAlignItems.Start
+					: FlexAlignItems.Center,
 				items: testRow.controls,
 			}).addStyleClass("touchTestControls"),
 		],

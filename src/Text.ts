@@ -2,6 +2,7 @@ import Control from "sap/ui/core/Control";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * @namespace ui5.touch.controls
@@ -27,6 +28,14 @@ export default class Text extends Control implements ISized {
 	constructor(id?: string, settings?: $TextSettings);
 	constructor(id?: string, settings?: $TextSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
 	}
 
 	ontap(): void {

@@ -7,9 +7,17 @@ import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import { getText } from "./i18n";
+import {
+	closeField,
+	openField,
+	renderExpandable,
+	renderValueState,
+	showExpanded,
+} from "./field";
 import { renderLabels } from "./labels";
-import { ISized, SizeMode, sizeClass } from "./library";
+import { ISized, SizeMode } from "./library";
 import { createPickerList, createPickerPopover, setPickerHeader } from "./picker";
+import { getEffectiveSize } from "./size";
 
 /**
  * A simplified variant of <code>sap.m.Select</code> for touch devices.
@@ -83,6 +91,11 @@ export default class Select extends Control implements ISized {
 				group: "Appearance",
 				defaultValue: ValueState.None,
 			},
+			/**
+			 * The text below the field that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the value.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
 			/**
 			 * Width of the field.
 			 */
@@ -168,6 +181,27 @@ export default class Select extends Control implements ISized {
 	}
 
 	/**
+	 * The size of the field: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/** what the field opens is placed at its frame, not at the text below it */
+	getPopupAnchorDomRef(): Element | null {
+		return this.getDomRef("frame");
+	}
+
+	/**
+	 * The frame is what the user tabs to; the text of the value state is below
+	 * it.
+	 */
+	getFocusDomRef(): Element | null {
+		return this.getDomRef("frame") ?? super.getFocusDomRef();
+	}
+
+	/**
 	 * Returns the item the control currently shows, or <code>null</code> when
 	 * nothing is selected.
 	 */
@@ -194,8 +228,11 @@ export default class Select extends Control implements ISized {
 		}
 	}
 
-	ontap(): void {
-		this.togglePicker();
+	/** the text of the value state below the field opens nothing */
+	ontap(event: Event): void {
+		if (this.getDomRef("frame")?.contains(event.target as Node | null)) {
+			this.togglePicker();
+		}
 	}
 
 	onsapenter(): void {
@@ -239,7 +276,7 @@ export default class Select extends Control implements ISized {
 	}
 
 	private openPicker(): void {
-		const dom = this.getDomRef() as HTMLElement | null;
+		const dom = this.getDomRef("frame") as HTMLElement | null;
 
 		if (!dom) {
 			return;
@@ -306,10 +343,7 @@ export default class Select extends Control implements ISized {
 	 */
 	private setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
-
-		const dom = this.getDomRef();
-		dom?.setAttribute("aria-expanded", `${expanded}`);
-		dom?.classList.toggle("sizedSelectExpanded", expanded);
+		showExpanded(this, "sizedSelect", expanded, `${this.getId()}-popover`);
 	}
 
 	static renderer = {
@@ -318,34 +352,17 @@ export default class Select extends Control implements ISized {
 			const enabled = control.getEnabled();
 			const editable = control.getEditable();
 			const interactive = enabled && editable;
-			const valueState = control.getValueState();
 			const selectedItem = control.getSelectedItem();
 
-			rm.openStart("div", control);
-			rm.class("sizedSelect");
-			rm.class(sizeClass(control.getSize()));
-
-			if (!enabled) {
-				rm.class("sizedSelectDisabled");
-			} else if (!editable) {
-				rm.class("sizedSelectReadonly");
-			}
-			if (valueState !== ValueState.None && interactive) {
-				rm.class("sizedSelectState");
-				rm.class(`sizedSelect${valueState}`);
-			}
-			if (control.expanded) {
-				rm.class("sizedSelectExpanded");
-			}
-
-			if (control.getWidth()) {
-				rm.style("width", control.getWidth());
-			}
-
-			rm.attr("role", "combobox");
-			rm.attr("aria-haspopup", "listbox");
-			rm.attr("aria-expanded", `${control.expanded}`);
+			openField(rm, control, "sizedSelect", control.expanded);
+			renderExpandable(
+				rm,
+				"listbox",
+				control.expanded,
+				`${control.getId()}-popover`,
+			);
 			renderLabels(rm, control);
+			renderValueState(rm, control);
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {
@@ -380,7 +397,7 @@ export default class Select extends Control implements ISized {
 				rm.close("span");
 			}
 
-			rm.close("div");
+			closeField(rm, control);
 		},
 	};
 }

@@ -2,6 +2,7 @@ import SapMButton from "sap/m/Button";
 import { ButtonType } from "sap/m/library";
 import type Control from "sap/ui/core/Control";
 import Element from "sap/ui/core/Element";
+import IconPool from "sap/ui/core/IconPool";
 import Button from "ui5/touch/controls/Button";
 import { SizeMode } from "ui5/touch/controls/library";
 import { asIfHovered, cleanUp, EventLog, place, pointer, render } from "./helpers";
@@ -322,4 +323,63 @@ QUnit.test("a key still presses it after a tap", (assert) => {
 	dom.click();
 
 	assert.strictEqual(log.count("press"), 2, "one of the tap, one of the key");
+});
+
+QUnit.test("an icon without a text is read out as what it stands for", (assert) => {
+	const button = place(new Button({ icon: "sap-icon://delete" }));
+	const name = () => button.getDomRef()?.getAttribute("aria-label");
+
+	const { text } = IconPool.getIconInfo("sap-icon://delete") as { text: string };
+
+	assert.ok(text, "UI5 has a word for this icon");
+	assert.strictEqual(name(), text);
+
+	button.setTooltip("Delete the order");
+	render();
+	assert.strictEqual(name(), "Delete the order", "a tooltip says more");
+
+	button.setTooltip("");
+	button.setText("Remove");
+	render();
+	assert.strictEqual(name(), null, "a text is read out by itself");
+});
+
+QUnit.test("the focus is seen when it came with a key", (assert) => {
+	const button = place(new Button({ text: "Save" }));
+	const dom = button.getDomRef() as HTMLElement;
+
+	assert.strictEqual(getComputedStyle(dom).outlineStyle, "none");
+
+	dom.focus({ focusVisible: true });
+	assert.notStrictEqual(getComputedStyle(dom).outlineStyle, "none");
+	assert.ok(parseFloat(getComputedStyle(dom).outlineWidth) >= 1);
+});
+
+QUnit.test("an icon is in the middle of its button", (assert) => {
+	for (const size of [SizeMode.S, SizeMode.XL, SizeMode["6XL"]]) {
+		const button = place(new Button({ icon: "sap-icon://add", size }));
+		const outer = button.getDomRef()?.getBoundingClientRect() as DOMRect;
+		const inner = button.getDomRef("icon")?.getBoundingClientRect() as DOMRect;
+		const offset = inner.top + inner.height / 2 - (outer.top + outer.height / 2);
+
+		assert.ok(Math.abs(offset) <= 0.5, `${size}: ${offset} px off`);
+	}
+});
+
+QUnit.test("a text that does not fit ends within the button", (assert) => {
+	const fixture = document.getElementById("qunit-fixture") as HTMLElement;
+
+	fixture.style.width = "200px";
+	try {
+		const button = place(
+			new Button({ text: "A text that is far too long for a button as narrow as this one" }),
+		);
+		const outer = button.getDomRef()?.getBoundingClientRect() as DOMRect;
+		const inner = button.getDomRef("content")?.getBoundingClientRect() as DOMRect;
+
+		assert.ok(outer.width <= 200, `${outer.width} px wide`);
+		assert.ok(inner.right <= outer.right && inner.bottom <= outer.bottom);
+	} finally {
+		fixture.style.width = "";
+	}
 });

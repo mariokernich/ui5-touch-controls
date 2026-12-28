@@ -24,7 +24,7 @@ export default tseslint.config(
 		// The UI tests and the tooling around them are plain Node scripts, not
 		// part of the library's TypeScript project, so the rules that need type
 		// information cannot apply to them.
-		files: ["e2e/**/*.js", "wdio.conf.js", "wdio.demo.conf.js", "scripts/**/*.mjs"],
+		files: ["e2e/**/*.js", "wdio.conf.js", "wdio.demo.conf.js", "wdio.look.conf.js", "scripts/**/*.mjs"],
 		extends: [tseslint.configs.disableTypeChecked],
 		languageOptions: {
 			globals: {

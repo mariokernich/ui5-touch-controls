@@ -143,3 +143,23 @@ export function createPickerList(items: Item[], settings: PickerListSettings): V
 		}),
 	}).addStyleClass("sizedPickerList");
 }
+
+/**
+ * Keeps the list of a picker from getting higher than the room there is. What
+ * does not fit is scrolled to.
+ *
+ * @param list the content of the popover
+ * @param maxHeight the height in pixels
+ */
+export function limitHeight(list: Control, maxHeight: number): void {
+	list.addEventDelegate({
+		onAfterRendering: () => {
+			const dom = list.getDomRef() as HTMLElement | null;
+
+			if (dom) {
+				dom.style.maxHeight = `${Math.floor(maxHeight)}px`;
+				dom.style.overflowY = "auto";
+			}
+		},
+	});
+}

@@ -85,6 +85,8 @@
 					<core:Item key="sap_horizon_hcw" text="Horizon HCW" />
 					<core:Item key="sap_fiori_3" text="Fiori 3" />
 					<core:Item key="sap_fiori_3_dark" text="Fiori 3 Dark" />
+					<core:Item key="sap_fiori_3_hcb" text="Fiori 3 HCB" />
+					<core:Item key="sap_fiori_3_hcw" text="Fiori 3 HCW" />
 				</Select>
 				<Button
 					icon="sap-icon://navigation-left-arrow"

@@ -7,10 +7,12 @@
 	border: none;
 	font: inherit;
 	cursor: pointer;
-	outline: inherit;
-	/* the button font family is a parameter of its own only from UI5 1.140
-	   on; before that the button simply used the font of the theme */
-	font-family: var(--sapButton_FontFamily, @sapFontFamily);
+	outline: none;
+	/* a text that does not fit ends in dots, as in sap.m */
+	max-width: 100%;
+	box-sizing: border-box;
+	/* not every UI5 version knows it, see Compat.less */
+	font-family: @sapButton_FontFamily;
 	color: @sapButton_TextColor;
 	background-color: @sapButton_Background;
 	border: 1px solid @sapButton_BorderColor;
@@ -30,6 +32,22 @@
 	text-shadow: none;
 }
 
+/* a button that does something while it is held: a finger that rests on it
+   selects no text and brings up no menu, and one that moves a little does not
+   scroll the page away under itself */
+.sizedButtonHoldable {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	touch-action: none;
+}
+
+/* around the button and not in it, so it is seen on every type of button */
+.sizedButton:focus-visible {
+	outline: @sapContent_FocusWidth @sapContent_FocusStyle @sapContent_FocusColor;
+	outline-offset: 0.0625rem;
+}
+
 .sizedButtonInner {
     display: flex;
     align-content: center;
@@ -39,6 +57,17 @@
 
 .sizedButtonContent {
 	font-size: var(--sized-font-size);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* a box of its own and no line of text: on a line the icon would sit on the
+   base line, a little too high */
+.sizedButtonIcon {
+	display: flex;
+	flex: none;
+	align-items: center;
 }
 
 /* the icon of a button, whether it comes from the icon font or as an image.
@@ -167,22 +196,43 @@
 	box-shadow:inset 0 0 0 1px  @sapButton_Critical_Active_BorderColor;
 }
 
+/* What makes a button stand out beside its color. The filled types are bold in
+   every theme but Horizon, which has a bold font of its own for Emphasized and
+   nothing for the others. High contrast has no color to fill a button with, so
+   the line around Emphasized is thicker there. Both set these variables after
+   the theme, see sap_horizon and HighContrast.less. */
+@touchButtonEmphasizedBorderWidth: 1px;
+@touchButtonEmphasizedFontFamily: inherit;
+@touchButtonFilledFontWeight: @sapButton_Emphasized_FontWeight;
+
+.sizedButtonEmphasized,
+.sizedButtonCritical,
+.sizedButtonNegative,
+.sizedButtonSuccess,
+.sizedButtonNeutral {
+	font-weight: @touchButtonFilledFontWeight;
+}
+
+.sizedButtonEmphasized .sizedButtonContent {
+	font-family: @touchButtonEmphasizedFontFamily;
+}
+
 .sizedButtonEmphasized {
 	background-color: @sapButton_Emphasized_Background;
-	border: 1px solid @sapButton_Emphasized_BorderColor;
+	border: @touchButtonEmphasizedBorderWidth solid @sapButton_Emphasized_BorderColor;
 	border-radius: @sapButton_BorderCornerRadius;
 	color: @sapButton_Emphasized_TextColor;
 }
 
 .sizedButtonEmphasized:hover:not(.sizedButtonActive):where(:enabled) {
 	background-color: @sapButton_Emphasized_Hover_Background;
-	border: 1px solid @sapButton_Emphasized_Hover_BorderColor;
+	border: @touchButtonEmphasizedBorderWidth solid @sapButton_Emphasized_Hover_BorderColor;
 	color: @sapButton_Emphasized_Hover_TextColor;
 }
 
 .sizedButtonEmphasized.sizedButtonActive {
 	background-color: @sapButton_Emphasized_Active_Background;
-	border: 1px solid @sapButton_Emphasized_Active_BorderColor;
+	border: @touchButtonEmphasizedBorderWidth solid @sapButton_Emphasized_Active_BorderColor;
 	color: @sapButton_Emphasized_Active_TextColor;
 	-webkit-box-shadow:inset 0 0 0 1px  @sapButton_Emphasized_Active_BorderColor;
 	box-shadow:inset 0 0 0 1px  @sapButton_Emphasized_Active_BorderColor;
@@ -268,37 +318,36 @@
 }
 
 /* Ghost is the outlined button meant to sit on a picture or a coloured
-   backdrop. How much of that outline survives on a plain page is up to the
-   theme, and the themes genuinely disagree: the two Horizon defaults give it
-   the ordinary button background, while Fiori 3 and all four high contrast
-   themes leave it transparent. Reading @sapButton_Lite_Background is what
-   reproduces both without a guard per theme - that parameter is the very one
-   they differ in, the button background in the Horizon defaults and
-   transparent everywhere else.
+   backdrop. On a plain page it has the line of an ordinary button, and what is
+   inside of it is up to the theme: nothing in Fiori 3 and in high contrast,
+   the ordinary button background in the two Horizon defaults. Fiori 3 derives
+   the hover from the text color. Those themes set the variables, see
+   sap_horizon and sap_fiori_3.
 
-   The outline and the hover fill are derived from the Lite text colour, the
-   way sap.m does it; this type has no parameter group of its own. Inside a
-   bar Ghost always keeps the outlined look - that rule sits next to the other
-   bar buttons in Toolbar.less. */
+   Inside a bar Ghost always keeps the outlined look - that rule sits next to
+   the other bar buttons in Toolbar.less. */
+@touchButtonGhostBackground: @sapButton_Lite_Background;
+@touchButtonGhostHoverBackground: @sapButton_Hover_Background;
+
 .sizedButtonGhost {
-	background-color: @sapButton_Lite_Background;
-	border: 1px solid fade(@sapButton_Lite_TextColor, 50);
+	background-color: @touchButtonGhostBackground;
+	border: 1px solid @sapButton_BorderColor;
 	border-radius: @sapButton_BorderCornerRadius;
-	color: @sapButton_Lite_TextColor;
+	color: @sapButton_TextColor;
 }
 
 .sizedButtonGhost:hover:not(.sizedButtonActive):where(:enabled) {
-	background-color: fade(@sapButton_Lite_TextColor, 20);
-	border: 1px solid fade(@sapButton_Lite_TextColor, 50);
-	color: @sapButton_Lite_TextColor;
+	background-color: @touchButtonGhostHoverBackground;
+	border: 1px solid @sapButton_Hover_BorderColor;
+	color: @sapButton_Hover_TextColor;
 }
 
 .sizedButtonGhost.sizedButtonActive {
-	background-color: @sapButton_Hover_Background;
-	border: 1px solid @sapButton_Lite_Active_BorderColor;
+	background-color: @sapButton_Active_Background;
+	border: 1px solid @sapButton_Active_BorderColor;
 	color: @sapButton_Active_TextColor;
-	-webkit-box-shadow: inset 0 0 0 1px @sapButton_Lite_Active_BorderColor;
-	box-shadow: inset 0 0 0 1px @sapButton_Lite_Active_BorderColor;
+	-webkit-box-shadow: inset 0 0 0 1px @sapButton_Active_BorderColor;
+	box-shadow: inset 0 0 0 1px @sapButton_Active_BorderColor;
 }
 
 /* Neutral is the informative counterpart to Success and Negative, and unlike

@@ -6,6 +6,7 @@ import Button from "./Button";
 import SegmentedButtonItem from "./SegmentedButtonItem";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * A simplified variant of <code>sap.m.SegmentedButton</code> for touch devices.
@@ -117,6 +118,14 @@ export default class SegmentedButton extends Control implements ISized {
 	constructor(id?: string, settings?: $SegmentedButtonSettings);
 	constructor(id?: string, settings?: $SegmentedButtonSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
 	}
 
 	/**

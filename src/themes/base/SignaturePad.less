@@ -4,9 +4,14 @@
 .touchField(sizedSignaturePad);
 
 .sizedSignaturePad {
-	display: block;
-	position: relative;
-	box-sizing: border-box;
+	display: flex;
+}
+
+/* a pad that is given a share of the room around it takes what the text below
+   leaves of that, any other one brings its height along */
+.sizedSignaturePadFrame {
+	flex: 1 1 auto;
+	min-height: 0;
 }
 
 .sizedSignaturePadCanvas {
@@ -19,7 +24,7 @@
 	color: @sapTextColor;
 }
 
-/* the line to sign on, kept clear of the clear button */
+/* the line to sign on, kept clear of the buttons */
 .sizedSignaturePadLine {
 	position: absolute;
 	left: 1.5rem;
@@ -52,23 +57,41 @@
 	display: none;
 }
 
-/* the clear button sits in the corner and is quiet until it is needed */
-.sizedSignaturePad > .sizedButton.sizedSignaturePadClear {
+/* the buttons sit in the corner and are quiet until they are needed. Between
+   them it can be signed as well. */
+.sizedSignaturePadButtons {
 	position: absolute;
 	top: 0.25rem;
 	right: 0.25rem;
-	margin: 0;
-	border: none;
-	background-color: transparent;
-	color: @sapButton_Lite_TextColor;
+	display: flex;
+	gap: 0.25rem;
+	pointer-events: none;
 }
 
-.sizedSignaturePad > .sizedButton.sizedSignaturePadClear:hover:not(.sizedButtonActive):where(:enabled) {
-	border: none;
+.sizedSignaturePadButtons > .sizedButton.sizedSignaturePadButton {
+	margin: 0;
+	/* square, so that two of them stay together in the corner */
+	width: var(--sized-height);
+	min-width: 0;
+	padding: 0;
+	/* only high contrast draws a line around it */
+	border-color: @sapButton_Lite_BorderColor;
+	background-color: transparent;
+	color: @sapButton_Lite_TextColor;
+	pointer-events: auto;
+}
+
+.sizedSignaturePadButtons > .sizedButton.sizedSignaturePadButton:hover:not(.sizedButtonActive):where(:enabled) {
+	border-color: @sapButton_Lite_Hover_BorderColor;
 	background-color: @sapButton_Lite_Hover_Background;
 	color: @sapButton_Lite_Hover_TextColor;
 }
 
 .sizedSignaturePadDisabled .sizedSignaturePadCanvas {
 	cursor: default;
+}
+
+/* the pad as a whole is pale already */
+.sizedSignaturePadDisabled .sizedButton.sizedSignaturePadButton {
+	opacity: 1;
 }

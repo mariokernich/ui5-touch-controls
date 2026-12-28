@@ -6,6 +6,7 @@ import { attachTextChange, getText } from "./i18n";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { getLabelIds } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * The event UI5 hands to the event handlers, narrowed to what is used here.
@@ -119,6 +120,14 @@ export default class Switch extends Control implements ISized {
 	constructor(id?: string, settings?: $SwitchSettings);
 	constructor(id?: string, settings?: $SwitchSettings) {
 		super(id, settings);
+	}
+
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
 	}
 
 	init(): void {

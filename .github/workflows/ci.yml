@@ -160,3 +160,10 @@ jobs:
         run: npm test
         env:
           UI5_VERSION: ${{ matrix.ui5.version }}
+
+      # also when a test above has failed: they do not depend on each other
+      - name: Check the look
+        if: ${{ !cancelled() }}
+        run: npm run test:look
+        env:
+          UI5_VERSION: ${{ matrix.ui5.version }}

@@ -16,6 +16,7 @@ import type OverflowToolbarLayoutData from "sap/m/OverflowToolbarLayoutData";
 import Button from "./Button";
 import { attachTextChange, getText } from "./i18n";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * A simplified variant of <code>sap.m.OverflowToolbar</code> for touch devices.
@@ -156,6 +157,14 @@ export default class OverflowToolbar extends ToolbarBase implements ISized {
 		super(id, settings);
 	}
 
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: OverflowToolbar) {
@@ -169,6 +178,8 @@ export default class OverflowToolbar extends ToolbarBase implements ISized {
 			rm.class("sizedToolbar");
 			rm.class("sizedOverflowToolbar");
 			rm.class(sizeClass(control.getSize()));
+			rm.style("width", control.getWidth());
+			rm.style("height", control.getHeight());
 			rm.openEnd();
 
 			control.getContent().forEach(function (oControl) {

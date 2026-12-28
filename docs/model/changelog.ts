@@ -36,18 +36,56 @@ export interface Release {
 export const releases: Release[] = [
 	{
 		version: "1.7.0",
-		date: "",
-		summary: "A screen reader hears the label of every field in a form.",
+		date: "2026-12-28",
+		summary:
+			"Made for terminals: a PIN field, a button to hold, scans without a focus, and one size for the whole application.",
 		groups: [
 			{
 				kind: "Added",
 				items: [
+					"[PinInput], a field for a PIN or a code with a box per digit. It fires `complete` with the last one.",
+					"[HoldButton], a [Button] that has to be held down until it acts, for what cannot be undone.",
+					"[ScanListener], which takes the scans of a barcode scanner whatever has the focus. It goes into the `dependents` of a page.",
+					"[Label], a `sap.m.Label` in the touch sizes.",
+					"[DefaultSize] sets the size of all controls that are not given one of their own, for the application or for a container.",
+					"[QuickDialog] has `number`, which asks for a number with a [NumberPad] in the dialog and only lets through what is allowed.",
+					"Every field has a `valueStateText`, which stands below it and is read out by a screen reader. An error is marked with `aria-invalid`.",
+					"[StepInput], [BarcodeInput], [ComboBox], [DatePicker], [TimePicker] and [PinInput] take an on-screen keyboard in their `keyboard` aggregation, as [Input] and [TextArea] do.",
+					"[StepInput] has `valueState`, `width` and `showKeyboard`, and its buttons repeat while they are held.",
+					"[SignaturePad] has `showUndoButton` and `undo()`, which take back the last stroke.",
+					"[BarcodeInput] has `showDeviceKeyboard`. Switched off, the keyboard of the device stays away.",
 					"The fields and the [Button] have the association `ariaLabelledBy`, as in sap.m. It lists the controls that name them for a screen reader, where there is no `sap.m.Label` that does.",
+				],
+			},
+			{
+				kind: "Changed",
+				items: [
+					"An on-screen keyboard on a field types at the caret and over a selection. Before, it always wrote and deleted at the end. Its backspace repeats while it is held.",
+					"A field that shows an on-screen keyboard keeps the one of the device away.",
+					"The fields have an element more around them, which carries the text of the value state. Styles of an application that rely on the inner structure may have to follow.",
+					"The label in the dialogs of [QuickDialog] is a [Label] that belongs to its field, and as big as it.",
+					"A text that is too long for a [Button] ends in dots, as in sap.m, instead of running out of it. A long word in a [CheckBox] with `wrapping` is broken.",
+					"A disabled [Input] and [TextArea] are as pale as every other disabled control.",
 				],
 			},
 			{
 				kind: "Fixed",
 				items: [
+					"A [StepInput] with `editable` set to `false` cannot be changed with its buttons any more.",
+					"A [Button] shows where the focus is when somebody uses a keyboard. There was nothing to see before, and next to nothing on a [Link].",
+					"Up to UI5 1.124 a field, the box of a [CheckBox] and the circle of a [RadioButton] had no line around them, and nothing showed which of them had the focus.",
+					"In the Horizon themes a [Link] with `subtle` is underlined, as in sap.m, and a disabled one is as easy to read as there.",
+					"The button of a disabled [SignaturePad] is not paler than the rest of it, and its buttons stay together in the corner in every size.",
+					"[Toolbar] and [OverflowToolbar] take the `width` and the `height` they are given. Both were ignored.",
+					"In the high contrast themes a [CheckBox] and a [RadioButton] tell a warning from an error by a dashed line, the check mark can be seen, an `Emphasized` [Button] has the thicker line, a `Ghost` one the full one, and a placeholder can be read on an error, all as in sap.m.",
+					"The filled types of a [Button] are as bold as in sap.m, and in the older Horizon releases every type is.",
+					"A read-only [Select], [ComboBox], [DatePicker] or [TimePicker] has no frame around it any more, as in sap.m.",
+					"A [Button] that shows nothing but an icon has a name for a screen reader, and so do the keys of a [Keyboard] that show a sign.",
+					"A read-only [RadioButton] is told to a screen reader as one that cannot be changed, as in sap.m.",
+					"The icon of a [Button] is in the middle of it in every size, and a word on the key of a [CustomKeyboard] is not cut off.",
+					"A [Switch] of a small size can be hit next to its edge as well, and does not slide where the system is set to reduced motion.",
+					"On a tablet, a click with a mouse into the text of a field with an on-screen keyboard puts the caret where it was clicked, not to the end.",
+					"A second finger or the ball of the hand on a [SignaturePad] does not draw into the signature.",
 					"The label of a form line names every field in it for a screen reader, not only the first, as in sap.m. That goes for a [Select] as well, which sap.m leaves without a name there.",
 					"A [SegmentedButton] tells a screen reader which segment is selected, and a segment that shows nothing but an icon is named by the `tooltip` of its item. Neither was said before.",
 					"A [Button] in a form keeps its text for a screen reader. The label of the line took its place; now the text follows it, as in sap.m.",
@@ -55,6 +93,20 @@ export const releases: Release[] = [
 					"A label names the [CheckBox], [Switch], [RadioButton], [RadioButtonGroup] or [SegmentedButton] it belongs to for a screen reader, in a form as well as with `labelFor`. The text of the control itself follows the label, as in sap.m.",
 					"A tap on a `sap.m.Label` that names a [CheckBox] in its `labelFor` and stands above it in the view puts the focus on the check box, as in sap.m.",
 					"A [Switch] of the type `AcceptReject` says accept or reject to a screen reader. It only showed the icons before.",
+				],
+			},
+			{
+				kind: "Docs",
+				items: [
+					"The pages of this documentation show something again: since 1.6.2 the published one was left with an empty area where the page belongs.",
+					"The high contrast themes of Fiori 3 can be chosen in the theme menu.",
+				],
+			},
+			{
+				kind: "Tests",
+				items: [
+					"The look is measured, on a phone, a tablet and a terminal and in every theme: whether anything runs out of its box, is too small to tap, hides its focus or is too pale to read, and what axe-core has to say about it.",
+					"Every page of the built documentation is opened before it is published.",
 				],
 			},
 		],

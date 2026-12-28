@@ -1,14 +1,96 @@
 /* Theme Parameter Toolbox: https://sdk.openui5.org/test-resources/sap/m/demokit/theming/webapp/index.html */
 
 /*
+ * The box around a field: what looks like the field is the frame in it, and
+ * below that is the text that explains the value state, see field.ts.
+ */
+.sizedField {
+	display: inline-flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	vertical-align: top;
+	max-width: 100%;
+	margin: 5px 0;
+}
+
+/*
+ * The text of a value state below the field it belongs to.
+ *
+ * It must not make the field wider than it is: with a width of zero it asks
+ * for no room of its own, and the minimum gives it all there is. Next to a
+ * grid or a flex box that works like in a block.
+ */
+.sizedStateText {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.375rem;
+	box-sizing: border-box;
+	width: 0;
+	min-width: 100%;
+	padding-top: 0.25rem;
+	font-family: @sapFontFamily;
+	/* one step below the field, but never too small to read */
+	font-size: ~"max(0.75rem, calc(var(--sized-font-size) * 0.875))";
+	line-height: @sapContent_LineHeight;
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* the state is not told by the color alone */
+.sizedStateText::before {
+	flex: none;
+	font-family: var(
+		--sapContent_IconFontFamily,
+		@sapContent_IconFontFamily
+	);
+}
+
+.sizedStateTextError {
+	color: @sapNegativeTextColor;
+}
+
+.sizedStateTextError::before {
+	/* sap-icon://message-error */
+	content: "\e0b1";
+}
+
+.sizedStateTextWarning {
+	color: @sapCriticalTextColor;
+}
+
+.sizedStateTextWarning::before {
+	/* sap-icon://alert */
+	content: "\e053";
+}
+
+.sizedStateTextSuccess {
+	color: @sapPositiveTextColor;
+}
+
+.sizedStateTextSuccess::before {
+	/* sap-icon://sys-enter-2 */
+	content: "\e1c1";
+}
+
+.sizedStateTextInformation {
+	color: @sapInformativeTextColor;
+}
+
+.sizedStateTextInformation::before {
+	/* sap-icon://message-information */
+	content: "\e202";
+}
+
+/*
  * The field frame shared by the controls that render as a single box with the
  * content inside - Select, ComboBox and DatePicker. Input and TextArea are not
- * on it, they split the frame off into a content wrapper because they carry a
- * native input element.
+ * on it, they have a content wrapper of their own.
  *
- * The mixin expects the following class names, all derived from @base:
- * @{base}, @{base}State, @{base}Readonly, @{base}Disabled, @{base}Expanded and
- * one class per value state, e.g. @{base}Error.
+ * The mixin expects the following class names, all of them on the frame and
+ * derived from @base: @{base}Frame, @{base}State, @{base}Readonly,
+ * @{base}Disabled, @{base}Expanded and one class per value state, e.g.
+ * @{base}Error.
  *
  * Horizon draws the outline of a field as a background image rather than as a
  * border - @sapField_BorderStyle is "none" there and the line at the bottom
@@ -17,38 +99,36 @@
  * because it resets the color.
  */
 .touchField(@base) {
-	.@{base} {
-		display: inline-flex;
+	.@{base}Frame {
+		display: flex;
 		align-items: stretch;
 		box-sizing: border-box;
 		position: relative;
-		vertical-align: top;
-		max-width: 100%;
-		margin: 5px 0;
 		outline: none;
 		overflow: hidden;
-		background: var(--sapField_BackgroundStyle);
+		background: @sapField_BackgroundStyle;
 		background-color: @sapField_Background;
-		border: var(--sapField_BorderWidth) var(--sapField_BorderStyle) var(--sapField_BorderColor);
+		border: @sapField_BorderWidth @sapField_BorderStyle @sapField_BorderColor;
 		border-radius: @sapField_BorderCornerRadius;
 	}
 
-	/* the shadow belongs to the plain field only, a value state brings its own */
-	.@{base}:not(.@{base}State) {
-		box-shadow: var(--sapField_Shadow);
+	/* the shadow belongs to the plain field only: a value state brings its own,
+	   and read-only has none */
+	.@{base}Frame:not(.@{base}State):not(.@{base}Readonly) {
+		box-shadow: @sapField_Shadow;
 	}
 
-	.@{base}:not(.@{base}Readonly):not(.@{base}Disabled):not(.@{base}State):hover {
-		background: var(--sapField_Hover_BackgroundStyle);
+	.@{base}Frame:not(.@{base}Readonly):not(.@{base}Disabled):not(.@{base}State):hover {
+		background: @sapField_Hover_BackgroundStyle;
 		background-color: @sapField_Hover_Background;
 		border-color: @sapField_Hover_BorderColor;
-		box-shadow: var(--sapField_Hover_Shadow);
+		box-shadow: @sapField_Hover_Shadow;
 	}
 
 	/* the focus ring is an overlay, so it also shows in themes that draw the
 	   field without a border */
-	.@{base}:focus::before,
-	.@{base}:focus-within::before,
+	.@{base}Frame:focus::before,
+	.@{base}Frame:focus-within::before,
 	.@{base}Expanded::before {
 		content: "";
 		position: absolute;
@@ -56,7 +136,7 @@
 		left: 0;
 		right: 0;
 		bottom: 0;
-		border: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) var(--sapField_Active_BorderColor);
+		border: @sapContent_FocusWidth @sapContent_FocusStyle @sapField_Active_BorderColor;
 		border-radius: @sapField_BorderCornerRadius;
 		pointer-events: none;
 		z-index: 2;
@@ -64,7 +144,7 @@
 
 	/* read-only */
 	.@{base}Readonly {
-		background: var(--sapField_ReadOnly_BackgroundStyle);
+		background: @sapField_ReadOnly_BackgroundStyle;
 		background-color: @sapField_ReadOnly_Background;
 		border-color: @sapField_ReadOnly_BorderColor;
 		box-shadow: none;
@@ -77,10 +157,10 @@
 
 	/* value states */
 	.@{base}Error {
-		background: var(--sapField_InvalidBackgroundStyle);
+		background: @sapField_InvalidBackgroundStyle;
 		background-color: @sapField_InvalidBackground;
-		border: var(--sapField_InvalidBorderWidth) var(--sapField_InvalidBorderStyle) @sapField_InvalidColor;
-		box-shadow: var(--sapField_InvalidShadow);
+		border: @sapField_InvalidBorderWidth @sapField_InvalidBorderStyle @sapField_InvalidColor;
+		box-shadow: @sapField_InvalidShadow;
 	}
 
 	.@{base}Error:focus::before,
@@ -90,10 +170,10 @@
 	}
 
 	.@{base}Warning {
-		background: var(--sapField_WarningBackgroundStyle);
+		background: @sapField_WarningBackgroundStyle;
 		background-color: @sapField_WarningBackground;
-		border: var(--sapField_WarningBorderWidth) var(--sapField_WarningBorderStyle) @sapField_WarningColor;
-		box-shadow: var(--sapField_WarningShadow);
+		border: @sapField_WarningBorderWidth @sapField_WarningBorderStyle @sapField_WarningColor;
+		box-shadow: @sapField_WarningShadow;
 	}
 
 	.@{base}Warning:focus::before,
@@ -103,10 +183,10 @@
 	}
 
 	.@{base}Success {
-		background: var(--sapField_SuccessBackgroundStyle);
+		background: @sapField_SuccessBackgroundStyle;
 		background-color: @sapField_SuccessBackground;
-		border: var(--sapField_SuccessBorderWidth) var(--sapField_SuccessBorderStyle) @sapField_SuccessColor;
-		box-shadow: var(--sapField_SuccessShadow);
+		border: @sapField_SuccessBorderWidth @sapField_SuccessBorderStyle @sapField_SuccessColor;
+		box-shadow: @sapField_SuccessShadow;
 	}
 
 	.@{base}Success:focus::before,
@@ -116,10 +196,10 @@
 	}
 
 	.@{base}Information {
-		background: var(--sapField_InformationBackgroundStyle);
+		background: @sapField_InformationBackgroundStyle;
 		background-color: @sapField_InformationBackground;
-		border: var(--sapField_InformationBorderWidth) var(--sapField_InformationBorderStyle) @sapField_InformationColor;
-		box-shadow: var(--sapField_InformationShadow);
+		border: @sapField_InformationBorderWidth @sapField_InformationBorderStyle @sapField_InformationColor;
+		box-shadow: @sapField_InformationShadow;
 	}
 
 	.@{base}Information:focus::before,
@@ -139,7 +219,7 @@
  * two of them, one that holds a formatted date or a scanned code keeps three.
  */
 .touchFieldSize(@base; @minWidthFactor: 2) {
-	.@{base} {
+	.@{base}Frame {
 		height: var(--sized-height);
 		min-width: ~"calc(var(--sized-height) * @{minWidthFactor})";
 	}

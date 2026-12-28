@@ -383,3 +383,39 @@ QUnit.test("the decimal key of a NumberPad follows the language", (assert) => {
 
 	assert.ok(keys(keyboard).some((button) => button.getText() === ","), "the one that was asked for");
 });
+
+QUnit.test("a key that shows a sign has a name", (assert) => {
+	const keyboard = custom(["a {bksp} {enter} {shift} {lock} {tab} {esc}"]);
+	const names = keys(keyboard).map((button) => button.getDomRef()?.getAttribute("aria-label"));
+
+	assert.deepEqual(names, [null, "Backspace", "Enter", "Shift", "Caps Lock", "Tab", "Escape"]);
+});
+
+QUnit.test("a key that was given a text is read out as that", (assert) => {
+	const keyboard = custom(["a {enter}"]);
+
+	keyboard.addDisplayKey(new KeyboardKey({ key: "enter", text: "Search" }));
+	render();
+
+	assert.strictEqual(keys(keyboard)[1].getText(), "Search");
+	assert.strictEqual(keys(keyboard)[1].getDomRef()?.getAttribute("aria-label"), null);
+});
+
+QUnit.test("a word on a key is not cut off, a short sign keeps the key as it is", (assert) => {
+	for (const size of [SizeMode.M, SizeMode.XL]) {
+		const keyboard = custom(["a b c", "{bksp} {space} {enter}", "0 00 #"], { size });
+
+		keyboard.addDisplayKey(new KeyboardKey({ key: "enter", text: "Search" }));
+		render();
+
+		for (const button of keys(keyboard)) {
+			const content = button.getDomRef("content") as HTMLElement;
+
+			assert.ok(content.scrollWidth <= content.clientWidth + 1, `${size}: ${button.getText()}`);
+		}
+
+		const [zero, zeros] = keys(keyboard).slice(-3);
+		const width = (button: Button) => button.getDomRef()?.getBoundingClientRect().width as number;
+		assert.ok(Math.abs(width(zero) - width(zeros)) < 1, "the columns stay in line");
+	}
+});
