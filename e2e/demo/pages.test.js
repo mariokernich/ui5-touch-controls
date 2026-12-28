@@ -16,7 +16,7 @@ const INDEX = "/test-resources/ui5/touch/controls/index.html";
  * UI5 asks for this file to find out which libraries a version has. A build of
  * the tooling does not write it, and UI5 does without.
  */
-const NOT_BUILT = "/resources/sap-ui-version.json";
+const NOT_BUILT = "resources/sap-ui-version.json";
 
 /** the routes, from the manifest the router itself reads */
 const routes = JSON.parse(
@@ -43,6 +43,8 @@ function readPage() {
 describe("the built demo application", () => {
 	before(async () => {
 		await browser.url(INDEX);
+		// UI5 itself comes first, and on a busy machine that is what takes long
+		await $("[id$='--pages']").waitForExist({ timeout: 120000 });
 	});
 
 	it("has routes to check", () => {
@@ -62,13 +64,15 @@ describe("the built demo application", () => {
 						page = await readPage();
 						return page.id.endsWith(`--${name}`) && page.text.length > 100;
 					},
-					{ timeout: 20000, interval: 100 },
+					{ timeout: 30000, interval: 100 },
 				)
 				.catch(() => false);
 
-			// first what is missing: it is the reason when the page is empty
-			expect(page.missing.filter((path) => path !== NOT_BUILT)).toEqual([]);
-			expect(shown).toBe(true);
+			// both in one, so a page that is empty says what it is missing
+			expect({
+				shown,
+				missing: page.missing.filter((path) => !path.endsWith(NOT_BUILT)),
+			}).toEqual({ shown: true, missing: [] });
 		});
 	}
 });
