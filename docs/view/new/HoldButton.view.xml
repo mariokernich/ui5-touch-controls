@@ -1,0 +1,189 @@
+<mvc:View
+	controllerName="ui5.touch.controls.demo.controller.new.HoldButton"
+	xmlns="sap.m"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns:core="sap.ui.core"
+	xmlns:control="ui5.touch.controls.demo.control"
+	xmlns:f="sap.f"
+	xmlns:cards="sap.f.cards"
+	xmlns:tc="ui5.touch.controls"
+	core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
+	height="100%">
+	<f:DynamicPage
+		headerExpanded="true"
+		class="touchControlsPage">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading>
+					<Title text="{control>/fullName}" wrapping="true" />
+				</f:heading>
+				<f:expandedContent>
+					<Text text="{i18n>docHoldButtonSummary}" />
+				</f:expandedContent>
+				<f:snappedContent>
+					<Text text="{i18n>docHoldButtonSummary}" />
+				</f:snappedContent>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<HBox wrap="Wrap">
+					<ObjectAttribute
+						title="{i18n>introExtends}"
+						text="{control>/extendsClass}"
+						class="sapUiMediumMarginEnd"
+						visible="{= !${control>/extendsUrl} &amp;&amp; !${control>/extendsKey} }"
+					/>
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						visible="{= !!${control>/extendsUrl} }"
+						class="touchControlsFact sapUiMediumMarginEnd">
+						<Text
+							text="{= ${i18n>introExtends} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="true">
+							<Link
+								text="{control>/extendsClass}"
+								href="{control>/extendsUrl}"
+								target="_blank" />
+						</control:LinkList>
+					</HBox>
+					<ObjectAttribute
+						title="{i18n>introExtends}"
+						class="sapUiMediumMarginEnd"
+						visible="{= !${control>/extendsUrl} &amp;&amp; !!${control>/extendsKey} }"
+					>
+						<customContent>
+							<Link
+								text="{control>/extendsClass}"
+								press=".onNavToExtends"
+							/>
+						</customContent>
+					</ObjectAttribute>
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						visible="{control>/showOriginal}"
+						class="touchControlsFact sapUiMediumMarginEnd">
+						<Text
+							text="{= ${i18n>introOriginalLabel} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="{= !!${control>/docUrl} }">
+							<Link
+								text="{control>/replaces}"
+								href="{control>/docUrl}"
+								target="_blank"
+								enabled="{= !!${control>/docUrl} }" />
+						</control:LinkList>
+					</HBox>
+					<ObjectAttribute
+						title="{i18n>introSince}"
+						text="{control>/since}"
+						class="sapUiMediumMarginEnd" />
+					<ObjectAttribute
+						title="{i18n>introVisibility}"
+						text="{control>/visibility}"
+						class="sapUiMediumMarginEnd" />
+					<!-- A class is written in more than one file - what it does and what
+					     it looks like - so this fact carries a link per file, written as
+					     an enumeration. -->
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						class="touchControlsFact">
+						<Text
+							text="{= ${i18n>introSource} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="true" links="{control>/sources}">
+							<Link
+								text="{control>file}"
+								href="{control>url}"
+								target="_blank" />
+						</control:LinkList>
+					</HBox>
+				</HBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox width="100%">
+				<Text
+					text="{i18n>docHoldButtonDescription}"
+					class="sapUiSmallMarginBottom" />
+				<HBox
+					width="100%"
+					wrap="Wrap"
+					class="touchControlsCardRow touchControlsPlaygroundRow">
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{i18n>optionsTitle}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<core:Fragment
+									fragmentName="ui5.touch.controls.demo.view.SizeOption"
+									type="XML" />
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblHoldTime}" width="120px" />
+									<StepInput
+										value="{json>/holdTime}"
+										min="100"
+										max="5000"
+										step="100" />
+									<Text text="{i18n>unitMs}" class="sapUiTinyMarginBegin" />
+								</HBox>
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblButtonType}" width="120px" />
+									<Select selectedKey="{json>/type}">
+										<core:Item key="Default" text="Default" />
+										<core:Item key="Emphasized" text="Emphasized" />
+										<core:Item key="Reject" text="Reject" />
+										<core:Item key="Negative" text="Negative" />
+										<core:Item key="Critical" text="Critical" />
+									</Select>
+								</HBox>
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblBehavior}" width="120px" />
+									<CheckBox text="{i18n>cbEnabled}" selected="{json>/enabled}" />
+								</HBox>
+							</VBox>
+						</f:content>
+					</f:Card>
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{control>/fullName}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<tc:HoldButton
+									text="{i18n>btnHold}"
+									icon="sap-icon://delete"
+									holdTime="{json>/holdTime}"
+									type="{json>/type}"
+									size="{json>/size}"
+									enabled="{json>/enabled}"
+									press=".onPress" />
+							</VBox>
+						</f:content>
+					</f:Card>
+				</HBox>
+				<core:Fragment
+					fragmentName="ui5.touch.controls.demo.view.ApiCards"
+					type="XML" />
+				<core:Fragment
+					fragmentName="ui5.touch.controls.demo.view.ExampleCard"
+					type="XML" />
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

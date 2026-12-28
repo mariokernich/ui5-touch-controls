@@ -37,6 +37,7 @@ export default class BarcodeInput extends BaseController {
 				size: SizeMode.L,
 				enabled: true,
 				editable: true,
+				showDeviceKeyboard: true,
 				valueState: "None",
 				log: [] as LogEntry[],
 			},

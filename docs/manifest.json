@@ -175,6 +175,11 @@
 					"target": "StepInput"
 				},
 				{
+					"name": "Label",
+					"pattern": "control/Label",
+					"target": "Label"
+				},
+				{
 					"name": "Text",
 					"pattern": "control/Text",
 					"target": "Text"
@@ -223,6 +228,26 @@
 					"name": "BarcodeInput",
 					"pattern": "control/BarcodeInput",
 					"target": "BarcodeInput"
+				},
+				{
+					"name": "ScanListener",
+					"pattern": "control/ScanListener",
+					"target": "ScanListener"
+				},
+				{
+					"name": "PinInput",
+					"pattern": "control/PinInput",
+					"target": "PinInput"
+				},
+				{
+					"name": "HoldButton",
+					"pattern": "control/HoldButton",
+					"target": "HoldButton"
+				},
+				{
+					"name": "DefaultSize",
+					"pattern": "control/DefaultSize",
+					"target": "DefaultSize"
 				},
 				{
 					"name": "SignaturePad",
@@ -311,6 +336,11 @@
 					"viewId": "StepInput",
 					"name": "sapm.StepInput"
 				},
+				"Label": {
+					"id": "Label",
+					"viewId": "Label",
+					"name": "sapm.Label"
+				},
 				"Text": {
 					"id": "Text",
 					"viewId": "Text",
@@ -360,6 +390,26 @@
 					"id": "BarcodeInput",
 					"viewId": "BarcodeInput",
 					"name": "new.BarcodeInput"
+				},
+				"ScanListener": {
+					"id": "ScanListener",
+					"viewId": "ScanListener",
+					"name": "new.ScanListener"
+				},
+				"PinInput": {
+					"id": "PinInput",
+					"viewId": "PinInput",
+					"name": "new.PinInput"
+				},
+				"HoldButton": {
+					"id": "HoldButton",
+					"viewId": "HoldButton",
+					"name": "new.HoldButton"
+				},
+				"DefaultSize": {
+					"id": "DefaultSize",
+					"viewId": "DefaultSize",
+					"name": "classes.DefaultSize"
 				},
 				"SignaturePad": {
 					"id": "SignaturePad",

@@ -143,7 +143,7 @@
                                     fragmentName="ui5.touch.controls.demo.view.ValueStateOption"
                                     type="XML"
                                 />
-                                <HBox alignItems="Center">
+                                <HBox alignItems="Center" wrap="Wrap">
                                     <Text
                                         text="{i18n>lblBehavior}"
                                         width="120px"
@@ -155,6 +155,10 @@
                                     <CheckBox
                                         text="{i18n>cbClearButton}"
                                         selected="{json>/showClearButton}"
+                                    />
+                                    <CheckBox
+                                        text="{i18n>cbUndoButton}"
+                                        selected="{json>/showUndoButton}"
                                     />
                                 </HBox>
                                 <HBox alignItems="Center">
@@ -199,7 +203,9 @@
                                     size="{json>/size}"
                                     enabled="{json>/enabled}"
                                     showClearButton="{json>/showClearButton}"
+                                    showUndoButton="{json>/showUndoButton}"
                                     valueState="{json>/valueState}"
+                                    valueStateText="{= ${json>/valueState} === 'None' ? '' : ${i18n>smpStateText} }"
                                     change=".onChange"
                                 />
                                 <FormattedText

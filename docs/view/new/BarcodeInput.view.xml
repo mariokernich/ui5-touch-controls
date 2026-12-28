@@ -166,6 +166,10 @@
                                         text="{i18n>cbClearOnScan}"
                                         selected="{json>/clearOnScan}"
                                     />
+                                    <CheckBox
+                                        text="{i18n>cbDeviceKeyboard}"
+                                        selected="{json>/showDeviceKeyboard}"
+                                    />
                                 </HBox>
                             </VBox>
                         </f:content>
@@ -197,7 +201,9 @@
                                     size="{json>/size}"
                                     enabled="{json>/enabled}"
                                     editable="{json>/editable}"
+                                    showDeviceKeyboard="{json>/showDeviceKeyboard}"
                                     valueState="{json>/valueState}"
+                                    valueStateText="{= ${json>/valueState} === 'None' ? '' : ${i18n>smpStateText} }"
                                     width="100%"
                                     scan=".onScan"
                                     change=".onChange"

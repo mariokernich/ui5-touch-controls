@@ -39,6 +39,7 @@ const showButtons: { key: string; text: string; textKey: string }[] = [
 const otherButtons: { key: string; text: string; textKey: string }[] = [
 	{ key: "confirm", text: "confirm", textKey: "qdConfirm" },
 	{ key: "input", text: "input", textKey: "qdInput" },
+	{ key: "number", text: "number", textKey: "qdNumber" },
 	{ key: "select", text: "select", textKey: "qdSelect" },
 	{ key: "error", text: "error", textKey: "qdError" },
 	{
@@ -163,6 +164,28 @@ const result = await QuickDialog.input({
 
 if (result.action === "Rename") {
 	await this.rename(result.value);
+}
+`,
+				},
+				{
+					titleKey: "exampleQdNumber",
+					language: "typescript",
+					code: `
+// number puts a tc:Input and a tc:NumberPad into the dialog and resolves
+// with the action and the number. Ok only gets through with a number that is
+// allowed - otherwise the dialog stays open and says what is wrong.
+const result = await QuickDialog.number({
+	title: "Goods receipt",
+	label: "Weight in kg",
+	min: 0.5,
+	max: 250,
+	decimals: 1,
+	buttonSize: SizeMode.XL,
+	inputSize: SizeMode.XL,
+});
+
+if (result.action === MessageAction.Ok) {
+	await this.book(result.value);
 }
 `,
 				},
@@ -378,6 +401,9 @@ await QuickDialog.show({
 					MessageAction.Ok,
 				);
 				break;
+			case "number":
+				void this.runNumber();
+				break;
 			case "rename":
 				void this.runInput(
 					this.getText("qdLabelFileName"),
@@ -516,6 +542,24 @@ await QuickDialog.show({
 			);
 		} catch {
 			this.setResult(`input → ${this.getText("qdRejected")}`);
+		}
+	}
+
+	private async runNumber(): Promise<void> {
+		try {
+			const result = await Dialog.number({
+				...this.getBaseOptions(),
+				label: this.getText("qdLabelQuantity"),
+				value: 5,
+				min: 1,
+				max: 100,
+				inputSize: this.getBaseOptions().buttonSize,
+			});
+			this.setResult(
+				`number → ${QuickDialog.label(result.action)}: ${String(result.value)}`,
+			);
+		} catch {
+			this.setResult(`number → ${this.getText("qdRejected")}`);
 		}
 	}
 

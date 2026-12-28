@@ -24,6 +24,8 @@ export default class StepInput extends BaseController {
 				buttonType: "Default",
 				enabled: true,
 				editable: true,
+				valueState: "None",
+				showKeyboard: false,
 			},
 			true,
 		);
@@ -39,7 +41,14 @@ export default class StepInput extends BaseController {
 		max="10"
 		size="XL"
 		buttonType="Emphasized"
-		change=".onQuantityChange" />
+		valueState="{/quantityState}"
+		valueStateText="{/quantityStateText}"
+		showKeyboard="true"
+		change=".onQuantityChange">
+		<tc:keyboard>
+			<tc:NumberPad size="XL" />
+		</tc:keyboard>
+	</tc:StepInput>
 </mvc:View>
 `);
 	}

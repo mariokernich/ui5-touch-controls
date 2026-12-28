@@ -55,6 +55,30 @@ const ARIA_LABELLED_BY: ApiMember = {
 	textKey: "apiAriaLabelledBy",
 };
 
+/** the text of a value state, the same for every field */
+const VALUE_STATE_TEXT: ApiMember = {
+	name: "valueStateText",
+	type: "string",
+	default: '""',
+	textKey: "apiValueStateText",
+};
+
+/** the switch of the on-screen keyboard, the same for every field */
+const SHOW_KEYBOARD: ApiMember = {
+	name: "showKeyboard",
+	type: "boolean",
+	default: "false",
+	textKey: "apiShowKeyboard",
+};
+
+/** the on-screen keyboard itself */
+const KEYBOARD: ApiMember = {
+	name: "keyboard",
+	type: "ui5.touch.controls.KeyboardBase",
+	cardinality: "0..1",
+	textKey: "apiKeyboard",
+};
+
 /** what every keyboard of this library is built on */
 const KEYBOARD_BASE = "ui5.touch.controls.KeyboardBase";
 
@@ -232,6 +256,7 @@ const api: Record<string, ApiDoc> = {
 				default: "None",
 				textKey: "apiBcValueState",
 			},
+			VALUE_STATE_TEXT,
 			{
 				name: "width",
 				type: "sap.ui.core.CSSSize",
@@ -244,13 +269,124 @@ const api: Record<string, ApiDoc> = {
 				default: "M",
 				textKey: "apiBcSize",
 			},
+			SHOW_KEYBOARD,
+			{
+				name: "showDeviceKeyboard",
+				type: "boolean",
+				default: "true",
+				textKey: "apiBcShowDeviceKeyboard",
+			},
 		],
 		events: [
 			{ name: "scan", parameters: "value, rawValue", textKey: "apiBcScan" },
 			{ name: "change", parameters: "value", textKey: "apiBcChange" },
 			{ name: "liveChange", parameters: "value", textKey: "apiBcLiveChange" },
 		],
+		aggregations: [KEYBOARD],
 		associations: [ARIA_LABELLED_BY],
+	},
+	ScanListener: {
+		properties: [
+			{
+				name: "enabled",
+				type: "boolean",
+				default: "true",
+				textKey: "apiSlEnabled",
+			},
+			{
+				name: "scanTimeout",
+				type: "int",
+				default: "50",
+				textKey: "apiBcScanTimeout",
+			},
+			{
+				name: "minLength",
+				type: "int",
+				default: "3",
+				textKey: "apiBcMinLength",
+			},
+			{
+				name: "prefix",
+				type: "string",
+				default: '""',
+				textKey: "apiBcPrefix",
+			},
+			{
+				name: "suffix",
+				type: "string",
+				default: '""',
+				textKey: "apiBcSuffix",
+			},
+		],
+		events: [
+			{ name: "scan", parameters: "value, rawValue", textKey: "apiBcScan" },
+		],
+	},
+	PinInput: {
+		properties: [
+			{
+				name: "value",
+				type: "string",
+				default: '""',
+				textKey: "apiPinValue",
+			},
+			{
+				name: "length",
+				type: "int",
+				default: "4",
+				textKey: "apiPinLength",
+			},
+			{
+				name: "masked",
+				type: "boolean",
+				default: "true",
+				textKey: "apiPinMasked",
+			},
+			{
+				name: "enabled",
+				type: "boolean",
+				default: "true",
+				textKey: "apiBcEnabled",
+			},
+			{
+				name: "editable",
+				type: "boolean",
+				default: "true",
+				textKey: "apiBcEditable",
+			},
+			{
+				name: "valueState",
+				type: "sap.ui.core.ValueState",
+				default: "None",
+				textKey: "apiBcValueState",
+			},
+			VALUE_STATE_TEXT,
+			{
+				name: "size",
+				type: "ui5.touch.controls.SizeMode",
+				default: "M",
+				textKey: "apiBcSize",
+			},
+			SHOW_KEYBOARD,
+		],
+		events: [
+			{ name: "complete", parameters: "value", textKey: "apiPinComplete" },
+			{ name: "liveChange", parameters: "value", textKey: "apiPinLiveChange" },
+			{ name: "change", parameters: "value", textKey: "apiPinChange" },
+		],
+		aggregations: [KEYBOARD],
+		associations: [ARIA_LABELLED_BY],
+	},
+	HoldButton: {
+		inherits: "ui5.touch.controls.Button",
+		properties: [
+			{
+				name: "holdTime",
+				type: "int",
+				default: "1000",
+				textKey: "apiHbHoldTime",
+			},
+		],
 	},
 	SignaturePad: {
 		properties: [
@@ -280,6 +416,12 @@ const api: Record<string, ApiDoc> = {
 				textKey: "apiSpShowClearButton",
 			},
 			{
+				name: "showUndoButton",
+				type: "boolean",
+				default: "false",
+				textKey: "apiSpShowUndoButton",
+			},
+			{
 				name: "enabled",
 				type: "boolean",
 				default: "true",
@@ -291,6 +433,7 @@ const api: Record<string, ApiDoc> = {
 				default: "None",
 				textKey: "apiSpValueState",
 			},
+			VALUE_STATE_TEXT,
 			{
 				name: "size",
 				type: "ui5.touch.controls.SizeMode",

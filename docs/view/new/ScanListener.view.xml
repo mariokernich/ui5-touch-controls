@@ -1,0 +1,207 @@
+<mvc:View
+	controllerName="ui5.touch.controls.demo.controller.new.ScanListener"
+	xmlns="sap.m"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns:core="sap.ui.core"
+	xmlns:control="ui5.touch.controls.demo.control"
+	xmlns:f="sap.f"
+	xmlns:cards="sap.f.cards"
+	xmlns:tc="ui5.touch.controls"
+	core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
+	height="100%">
+	<mvc:dependents>
+		<tc:ScanListener
+			enabled="{json>/enabled}"
+			scanTimeout="{json>/scanTimeout}"
+			minLength="{json>/minLength}"
+			scan=".onScan" />
+	</mvc:dependents>
+	<f:DynamicPage
+		headerExpanded="true"
+		class="touchControlsPage">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading>
+					<Title text="{control>/fullName}" wrapping="true" />
+				</f:heading>
+				<f:expandedContent>
+					<Text text="{i18n>docScanListenerSummary}" />
+				</f:expandedContent>
+				<f:snappedContent>
+					<Text text="{i18n>docScanListenerSummary}" />
+				</f:snappedContent>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<HBox wrap="Wrap">
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						class="touchControlsFact sapUiMediumMarginEnd">
+						<Text
+							text="{= ${i18n>introExtends} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="{= !!${control>/extendsUrl} }">
+							<Link
+								text="{control>/extendsClass}"
+								href="{control>/extendsUrl}"
+								target="_blank"
+								enabled="{= !!${control>/extendsUrl} }" />
+						</control:LinkList>
+					</HBox>
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						visible="{control>/showOriginal}"
+						class="touchControlsFact sapUiMediumMarginEnd">
+						<Text
+							text="{= ${i18n>introOriginalLabel} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="{= !!${control>/docUrl} }">
+							<Link
+								text="{control>/replaces}"
+								href="{control>/docUrl}"
+								target="_blank"
+								enabled="{= !!${control>/docUrl} }" />
+						</control:LinkList>
+					</HBox>
+					<ObjectAttribute
+						title="{i18n>introSince}"
+						text="{control>/since}"
+						class="sapUiMediumMarginEnd" />
+					<ObjectAttribute
+						title="{i18n>introVisibility}"
+						text="{control>/visibility}"
+						class="sapUiMediumMarginEnd" />
+					<!-- A class is written in more than one file - what it does and what
+					     it looks like - so this fact carries a link per file, written as
+					     an enumeration. -->
+					<HBox
+						alignItems="Center"
+						wrap="Wrap"
+						class="touchControlsFact">
+						<Text
+							text="{= ${i18n>introSource} + ':' }"
+							class="touchControlsFactTitle" />
+						<control:LinkList external="true" links="{control>/sources}">
+							<Link
+								text="{control>file}"
+								href="{control>url}"
+								target="_blank" />
+						</control:LinkList>
+					</HBox>
+				</HBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox width="100%">
+				<Text
+					text="{i18n>docScanListenerDescription}"
+					class="sapUiSmallMarginBottom" />
+				<HBox
+					width="100%"
+					wrap="Wrap"
+					class="touchControlsCardRow touchControlsPlaygroundRow">
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{i18n>optionsTitle}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblScanTimeout}" width="120px" />
+									<StepInput
+										value="{json>/scanTimeout}"
+										min="5"
+										max="500"
+										step="5" />
+									<Text text="{i18n>unitMs}" class="sapUiTinyMarginBegin" />
+								</HBox>
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblMinLength}" width="120px" />
+									<StepInput
+										value="{json>/minLength}"
+										min="1"
+										max="30"
+										step="1" />
+								</HBox>
+								<HBox alignItems="Center" wrap="Wrap">
+									<Text text="{i18n>lblBehavior}" width="120px" />
+									<CheckBox text="{i18n>cbEnabled}" selected="{json>/enabled}" />
+								</HBox>
+							</VBox>
+						</f:content>
+					</f:Card>
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{control>/fullName}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<Text
+									text="{i18n>slHint}"
+									class="sapUiSmallMarginBottom" />
+								<tc:Input
+									placeholder="{i18n>phTypeText}"
+									size="L"
+									width="100%" />
+								<tc:Button
+									text="{i18n>btnSimulateScan}"
+									icon="sap-icon://bar-code"
+									size="L"
+									press=".onSimulate" />
+							</VBox>
+						</f:content>
+					</f:Card>
+					<f:Card class="sapUiSmallMarginBottom">
+						<f:layoutData>
+							<FlexItemData growFactor="1" baseSize="0" />
+						</f:layoutData>
+						<f:header>
+							<cards:Header title="{i18n>biEventsTitle}" subtitle="{i18n>biEventsSubtitle}" />
+						</f:header>
+						<f:content>
+							<VBox
+								width="100%"
+								class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+								<Table items="{json>/log}">
+									<columns>
+										<Column>
+											<Label text="{i18n>colValue}" />
+										</Column>
+										<Column width="8rem">
+											<Label text="{i18n>colTime}" />
+										</Column>
+									</columns>
+									<items>
+										<ColumnListItem>
+											<Text text="{json>value}" />
+											<Text text="{json>time}" />
+										</ColumnListItem>
+									</items>
+								</Table>
+							</VBox>
+						</f:content>
+					</f:Card>
+				</HBox>
+				<core:Fragment
+					fragmentName="ui5.touch.controls.demo.view.ApiCards"
+					type="XML" />
+				<core:Fragment
+					fragmentName="ui5.touch.controls.demo.view.ExampleCard"
+					type="XML" />
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

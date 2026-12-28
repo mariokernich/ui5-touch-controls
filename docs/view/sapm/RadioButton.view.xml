@@ -142,6 +142,7 @@
 									enabled="{json>/enabled}"
 									editable="{json>/editable}"
 									valueState="{json>/valueState}"
+									valueStateText="{= ${json>/valueState} === 'None' ? '' : ${i18n>smpStateText} }"
 									select=".onSelect">
 									<tc:RadioButton text="{i18n>shiftEarly}" />
 									<tc:RadioButton text="{i18n>shiftLate}" />

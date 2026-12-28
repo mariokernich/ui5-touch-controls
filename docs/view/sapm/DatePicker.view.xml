@@ -156,6 +156,7 @@
 									enabled="{json>/enabled}"
 									editable="{json>/editable}"
 									valueState="{json>/valueState}"
+									valueStateText="{= ${json>/valueState} === 'None' ? '' : ${i18n>smpStateText} }"
 									width="18rem"
 									change=".onChange" />
 							</VBox>
