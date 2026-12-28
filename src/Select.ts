@@ -16,7 +16,12 @@ import {
 } from "./field";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode } from "./library";
-import { createPickerList, createPickerPopover, setPickerHeader } from "./picker";
+import {
+	createPickerList,
+	createPickerPopover,
+	getPickerListId,
+	setPickerHeader,
+} from "./picker";
 import { getEffectiveSize } from "./size";
 
 /**
@@ -48,6 +53,11 @@ import { getEffectiveSize } from "./size";
  * On a phone the list takes the whole screen, the way
  * <code>sap.m.Select</code> does, and is left again by the Cancel button in
  * its bar.
+ *
+ * The focus goes into the list when it opens. The arrow keys,
+ * <kbd>Home</kbd>, <kbd>End</kbd> and <kbd>Tab</kbd> move it from row to row,
+ * <kbd>Enter</kbd> and <kbd>Space</kbd> pick the row that has it. A screen
+ * reader finds a listbox with options and hears which one is selected.
  *
  * @namespace ui5.touch.controls
  */
@@ -286,7 +296,7 @@ export default class Select extends Control implements ISized {
 
 		popover.destroyContent();
 		popover.addContent(
-			createPickerList(this.getItems(), {
+			createPickerList(this, this.getItems(), {
 				size: this.getSize(),
 				selectedItem: this.getSelectedItem(),
 				select: (item) => {
@@ -343,7 +353,7 @@ export default class Select extends Control implements ISized {
 	 */
 	private setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
-		showExpanded(this, "sizedSelect", expanded, `${this.getId()}-popover`);
+		showExpanded(this, "sizedSelect", expanded, getPickerListId(this));
 	}
 
 	static renderer = {
@@ -355,12 +365,7 @@ export default class Select extends Control implements ISized {
 			const selectedItem = control.getSelectedItem();
 
 			openField(rm, control, "sizedSelect", control.expanded);
-			renderExpandable(
-				rm,
-				"listbox",
-				control.expanded,
-				`${control.getId()}-popover`,
-			);
+			renderExpandable(rm, "listbox", control.expanded, getPickerListId(control));
 			renderLabels(rm, control);
 			renderValueState(rm, control);
 			if (!enabled) {

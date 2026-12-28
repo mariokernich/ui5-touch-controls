@@ -1,7 +1,9 @@
+import Label from "sap/m/Label";
 import Text from "sap/m/Text";
 import type ResponsivePopover from "sap/m/ResponsivePopover";
 import type VBox from "sap/m/VBox";
 import type Control from "sap/ui/core/Control";
+import InvisibleMessage from "sap/ui/core/InvisibleMessage";
 import Item from "sap/ui/core/Item";
 import ListItem from "sap/ui/core/ListItem";
 import Device from "sap/ui/Device";
@@ -45,6 +47,49 @@ function rows(control: Control): Button[] {
 
 function texts(control: Control): string[] {
 	return rows(control).map((row) => row.getText());
+}
+
+/** the element the field says it has opened, null where there is none */
+function listOf(control: Control): HTMLElement | null {
+	const id = control.getFocusDomRef()?.getAttribute("aria-controls");
+
+	return id ? document.getElementById(id) : null;
+}
+
+/** what a screen reader is told about the rows: the text, and whether it is selected */
+function options(control: Control): [string | null, string | null][] {
+	return [...(listOf(control)?.children ?? [])].map((row) => [
+		row.getAttribute("role") === "option" ? row.textContent : `no option: ${row.outerHTML}`,
+		row.getAttribute("aria-selected"),
+	]);
+}
+
+/** the texts behind an attribute that lists ids, as a screen reader puts them together */
+function named(element: Element | null | undefined, attribute = "aria-labelledby"): string {
+	return (element?.getAttribute(attribute) ?? "")
+		.split(" ")
+		.map((id) => document.getElementById(id)?.textContent ?? "")
+		.join(" ");
+}
+
+/** the text of the row that has the focus */
+function focusedRow(): string | null {
+	return document.activeElement?.getAttribute("role") === "option"
+		? document.activeElement.textContent
+		: null;
+}
+
+/** presses a key where the focus is, and says whether the browser may act on it as well */
+function pressFocused(key: string): boolean {
+	return !keydown(document.activeElement as Element, key).defaultPrevented;
+}
+
+/** four fruits, the third of which cannot be picked */
+function fruitsWithGap(): Item[] {
+	const items = [...fruits(), new Item({ key: "date", text: "Date" })];
+	items[2].setEnabled(false);
+
+	return items;
 }
 
 async function opened(control: Control): Promise<void> {
@@ -219,6 +264,73 @@ QUnit.test("on a phone the list brings a bar with a title and a way back, made a
 		popoverOf(select).close();
 		await closed(select);
 	});
+});
+
+QUnit.test("a screen reader finds a list of options and hears which one is selected", async (assert) => {
+	const select = place(new Select("fruit", { items: fruitsWithGap(), selectedKey: "banana" }));
+	place(new Label({ text: "Fruit", labelFor: "fruit" }));
+	render();
+
+	assert.strictEqual(listOf(select), null, "a closed select refers to nothing");
+
+	tap(select.getDomRef("frame") as HTMLElement);
+	await opened(select);
+
+	assert.strictEqual(listOf(select)?.getAttribute("role"), "listbox", "the field refers to the list");
+	assert.deepEqual(options(select), [
+		["Apple", "false"],
+		["Banana", "true"],
+		["Cherry", "false"],
+		["Date", "false"],
+	]);
+	assert.strictEqual(named(listOf(select)), "Fruit", "the list is named like the field");
+	assert.strictEqual(
+		named(listOf(select)?.closest("[role=dialog]")),
+		"Select",
+		"and the popover says what it is for",
+	);
+
+	popoverOf(select).close();
+	await closed(select);
+	assert.strictEqual(listOf(select), null);
+	assert.notOk(select.getFocusDomRef()?.hasAttribute("aria-controls"));
+});
+
+QUnit.test("the list of a select without a label has a name as well", async (assert) => {
+	const select = place(new Select({ items: fruits() }));
+
+	tap(select.getDomRef("frame") as HTMLElement);
+	await opened(select);
+
+	assert.strictEqual(named(listOf(select)), "Select");
+});
+
+QUnit.test("the arrow keys move the focus over the rows, and only what can be picked gets it", async (assert) => {
+	const select = place(new Select({ items: fruitsWithGap(), selectedKey: "banana" }));
+
+	select.focus();
+	pressFocused("Enter");
+	await opened(select);
+	await waitFor(() => focusedRow() !== null, "no row has the focus");
+	assert.strictEqual(focusedRow(), "Apple", "the first row has it, as ever");
+
+	assert.notOk(pressFocused("ArrowDown"), "the list does not scroll away under the focus");
+	assert.strictEqual(focusedRow(), "Banana");
+	pressFocused("ArrowDown");
+	assert.strictEqual(focusedRow(), "Date", "past the one that is not enabled");
+	pressFocused("ArrowDown");
+	assert.strictEqual(focusedRow(), "Date", "the last one is the end");
+	pressFocused("ArrowUp");
+	assert.strictEqual(focusedRow(), "Banana");
+	pressFocused("Home");
+	assert.strictEqual(focusedRow(), "Apple");
+	pressFocused("ArrowUp");
+	assert.strictEqual(focusedRow(), "Apple", "the first one is the other end");
+	pressFocused("End");
+	assert.strictEqual(focusedRow(), "Date");
+
+	assert.ok(pressFocused("Tab"), "the Tab key is left to the browser");
+	assert.strictEqual(select.getSelectedKey(), "banana", "nothing is picked on the way");
 });
 
 QUnit.module("ComboBox", {
@@ -414,5 +526,191 @@ QUnit.test("on a phone the list brings a field to type in, and reports the chang
 		popover.close();
 		await closed(comboBox);
 		assert.strictEqual(log.count("change"), 1, "an unchanged value is not reported again");
+	});
+});
+
+/** the text of the row the field says is the active one */
+function activeRow(comboBox: ComboBox): string {
+	return named(field(comboBox), "aria-activedescendant");
+}
+
+QUnit.test("the field refers to the list of options, also after it was filtered", async (assert) => {
+	const comboBox = place(new ComboBox("fruits", { items: fruits(), selectedKey: "banana" }));
+	place(new Label({ text: "Fruit", labelFor: "fruits" }));
+	render();
+
+	assert.strictEqual(field(comboBox).getAttribute("aria-autocomplete"), "list");
+
+	tap(comboBox.getDomRef("arrow") as HTMLElement);
+	await opened(comboBox);
+
+	const list = listOf(comboBox);
+	assert.strictEqual(list?.getAttribute("role"), "listbox");
+	assert.strictEqual(named(list), "Fruit");
+	assert.deepEqual(options(comboBox), [
+		["Apple", "false"],
+		["Banana", "true"],
+		["Cherry", "false"],
+	]);
+	assert.strictEqual(
+		list?.closest("[role=dialog]")?.getAttribute("aria-modal"),
+		"false",
+		"the field outside of the popover has the focus, so the popover does not claim it",
+	);
+
+	type(field(comboBox), "ch");
+	render();
+	assert.deepEqual(options(comboBox), [["Cherry", "false"]], "the list of the moment");
+
+	comboBox.setWidth("20rem");
+	render();
+	assert.deepEqual(options(comboBox), [["Cherry", "false"]], "a rendering of the field keeps it");
+});
+
+QUnit.test("the arrow keys name the active row, the focus stays in the field", async (assert) => {
+	const comboBox = place(new ComboBox({ items: fruitsWithGap() }));
+	const log = new EventLog().listen(comboBox, "selectionChange", "change");
+
+	field(comboBox).focus();
+	pressFocused("ArrowDown");
+	await opened(comboBox);
+	assert.strictEqual(activeRow(comboBox), "", "the first key opens the list");
+
+	assert.notOk(pressFocused("ArrowDown"), "the caret stays where it is");
+	assert.strictEqual(activeRow(comboBox), "Apple");
+	assert.ok(rows(comboBox)[0].hasStyleClass("sizedPickerItemActive"), "and it can be seen");
+	pressFocused("ArrowDown");
+	pressFocused("ArrowDown");
+	assert.strictEqual(activeRow(comboBox), "Date", "past the one that is not enabled");
+	pressFocused("ArrowDown");
+	assert.strictEqual(activeRow(comboBox), "Date", "the last one is the end");
+	pressFocused("ArrowUp");
+	assert.strictEqual(activeRow(comboBox), "Banana");
+	assert.deepEqual(
+		rows(comboBox).map((row) => row.hasStyleClass("sizedPickerItemActive")),
+		[false, true, false, false],
+		"one row at a time",
+	);
+	assert.strictEqual(document.activeElement, field(comboBox));
+	assert.ok(pressFocused("Home"), "the keys of the caret are left to it");
+
+	comboBox.setWidth("20rem");
+	render();
+	assert.strictEqual(activeRow(comboBox), "Banana", "a rendering of the field keeps it");
+	assert.strictEqual(comboBox.getValue(), "", "nothing is picked on the way");
+
+	pressFocused("Enter");
+	pressFocused("Enter");
+	await closed(comboBox);
+	assert.strictEqual(comboBox.getSelectedKey(), "banana", "Enter picks the active row");
+	assert.deepEqual(log.names(), ["selectionChange", "change"], "once");
+	assert.notOk(field(comboBox).hasAttribute("aria-activedescendant"));
+});
+
+QUnit.test("the arrow keys start at the selected row", async (assert) => {
+	const comboBox = place(new ComboBox({ items: fruits(), selectedKey: "banana" }));
+
+	field(comboBox).focus();
+	pressFocused("ArrowDown");
+	await opened(comboBox);
+	pressFocused("ArrowDown");
+	assert.strictEqual(activeRow(comboBox), "Cherry");
+
+	popoverOf(comboBox).close();
+	await closed(comboBox);
+	assert.notOk(field(comboBox).hasAttribute("aria-activedescendant"), "a closed list has no active row");
+
+	pressFocused("ArrowDown");
+	await opened(comboBox);
+	pressFocused("ArrowUp");
+	assert.strictEqual(activeRow(comboBox), "Apple");
+});
+
+QUnit.test("typing gives the active row up, and Enter commits what was typed", async (assert) => {
+	const comboBox = place(new ComboBox({ items: fruits() }));
+	const log = new EventLog().listen(comboBox, "selectionChange", "change");
+
+	field(comboBox).focus();
+	type(field(comboBox), "an");
+	await opened(comboBox);
+	pressFocused("ArrowDown");
+	assert.strictEqual(activeRow(comboBox), "Banana");
+
+	type(field(comboBox), "a");
+	assert.notOk(field(comboBox).hasAttribute("aria-activedescendant"));
+
+	pressFocused("Enter");
+	await closed(comboBox);
+	assert.strictEqual(comboBox.getValue(), "a");
+	assert.deepEqual(log.names(), ["change"]);
+});
+
+QUnit.test("a row that gets the focus itself takes the place of the active one", async (assert) => {
+	const comboBox = place(new ComboBox({ items: fruits() }));
+
+	field(comboBox).focus();
+	pressFocused("ArrowDown");
+	await opened(comboBox);
+	pressFocused("ArrowDown");
+
+	// a popover that is still opening does not hand out the focus yet
+	await waitFor(() => {
+		rows(comboBox)[1].focus();
+		return focusedRow() === "Banana";
+	}, "the row did not take the focus");
+	assert.notOk(field(comboBox).hasAttribute("aria-activedescendant"));
+	assert.notOk(rows(comboBox)[0].hasStyleClass("sizedPickerItemActive"));
+
+	pressFocused("ArrowDown");
+	assert.strictEqual(focusedRow(), "Cherry", "and the arrow keys go on from there");
+	assert.ok(popoverOf(comboBox).isOpen());
+});
+
+QUnit.test("a screen reader hears that nothing matches", async (assert) => {
+	const comboBox = place(new ComboBox({ items: fruits() }));
+	const message = InvisibleMessage.getInstance();
+	const announced: string[] = [];
+	message.announce = (text) => {
+		announced.push(text);
+	};
+
+	try {
+		type(field(comboBox), "an");
+		await opened(comboBox);
+		assert.deepEqual(announced, []);
+
+		type(field(comboBox), "xy");
+		type(field(comboBox), "xyz");
+		assert.deepEqual(announced, ["No matching entry"], "once, not with every key");
+		render();
+		assert.ok(listOf(comboBox), "the field still refers to what is open");
+		assert.notOk(listOf(comboBox)?.hasAttribute("role"), "which is no list without a row");
+		pressFocused("ArrowDown");
+
+		type(field(comboBox), "an");
+		type(field(comboBox), "xy");
+		assert.strictEqual(announced.length, 2, "and again after there was something");
+	} finally {
+		// the one of the class is back once the one of the test is gone
+		delete (message as Partial<InvisibleMessage>).announce;
+	}
+});
+
+QUnit.test("the field of a phone picker is named like the one it stands in for", async (assert) => {
+	await onPhone(async () => {
+		const comboBox = place(new ComboBox("phoneFruit", { items: fruits(), selectedKey: "banana" }));
+		place(new Label({ text: "Fruit", labelFor: "phoneFruit" }));
+		render();
+
+		tap(comboBox.getDomRef("arrow") as HTMLElement);
+		await opened(comboBox);
+
+		const [input] = (popoverOf(comboBox).getSubHeader() as Toolbar).getContent();
+		assert.strictEqual(named(input.getFocusDomRef()), "Fruit");
+		assert.strictEqual(named(listOf(comboBox)), "Fruit");
+		assert.deepEqual(options(comboBox)[1], ["Banana", "true"]);
+
+		popoverOf(comboBox).close();
+		await closed(comboBox);
 	});
 });

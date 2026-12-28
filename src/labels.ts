@@ -4,7 +4,7 @@ import LabelEnablement from "sap/ui/core/LabelEnablement";
 import type RenderManager from "sap/ui/core/RenderManager";
 
 /** a control with the association that lists what names it */
-type LabelledControl = Control & { getAriaLabelledBy(): string[] };
+export type LabelledControl = Control & { getAriaLabelledBy(): string[] };
 
 /**
  * The ids of what names a control: the labels that point at it, then what the

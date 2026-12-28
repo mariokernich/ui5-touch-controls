@@ -142,6 +142,16 @@ export default class Button extends Control implements ISized {
 				visibility: "hidden",
 			},
 			/**
+			 * Whether the button is the selected one, for a button that is a
+			 * row in the list of a Select or a ComboBox: a screen reader is told
+			 * of an option then. <code>null</code> is a button that is no row.
+			 */
+			_selected: {
+				type: "any",
+				defaultValue: null,
+				visibility: "hidden",
+			},
+			/**
 			 * What a screen reader says in place of what the button shows, for
 			 * a sign that has no word of its own.
 			 */
@@ -232,6 +242,7 @@ export default class Button extends Control implements ISized {
 		const icon = control.getAggregation("_icon") as Control | null;
 		const tooltip = control.getTooltip_AsString();
 		const pressed = control.getProperty("_pressed") as boolean | null;
+		const selected = control.getProperty("_selected") as boolean | null;
 
 		rm.openStart("button", control);
 		// not a submit button, should the button end up inside a form
@@ -271,6 +282,10 @@ export default class Button extends Control implements ISized {
 		}
 		if (pressed !== null) {
 			rm.attr("aria-pressed", `${pressed}`);
+		}
+		if (selected !== null) {
+			rm.attr("role", "option");
+			rm.attr("aria-selected", `${selected}`);
 		}
 		// a label takes the place of a tooltip, which then describes the
 		// button, and comes before a text - both as in sap.m

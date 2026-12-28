@@ -22,6 +22,9 @@ const THEMES = [
 	"sap_fiori_3_hcw",
 ];
 
+/** the controls that open a list, and what is tapped for it */
+const PICKERS = { Select: ".sizedSelectFrame", ComboBox: ".sizedComboBoxArrow" };
+
 /**
  * What axe finds inside of the given elements, one line for each.
  *
@@ -89,6 +92,22 @@ describe("a screen reader and a weak eye get along with the controls", () => {
 			await open({ theme });
 			expect(await check(`${OWN_ROWS} .touchTestControls`)).toEqual([]);
 		});
+
+		for (const [name, opener] of Object.entries(PICKERS)) {
+			it(`and the open list of a ${name} there`, async () => {
+				await browser.$$(`${OWN_ROWS} ${opener}`)[0].click();
+				await browser.$(`.sized${name}Popover [role=listbox]`).waitForDisplayed();
+
+				expect(await check(`.sized${name}Popover`)).toEqual([]);
+				expect(await check(`.sized${name}Expanded`)).toEqual([]);
+
+				await browser.execute((frame) => {
+					const field = document.querySelector(frame).closest("[data-sap-ui]");
+					sap.ui.getCore().byId(`${field.id}-popover`).close();
+				}, `.sized${name}Expanded`);
+				await browser.$(`.sized${name}Popover`).waitForDisplayed({ reverse: true });
+			});
+		}
 	}
 
 	it("and a fault that is put there on purpose is found", async () => {

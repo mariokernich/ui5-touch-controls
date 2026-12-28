@@ -6,12 +6,13 @@ import VBox from "sap/m/VBox";
 import { PlacementType } from "sap/m/library";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import InvisibleMessage from "sap/ui/core/InvisibleMessage";
 import type Item from "sap/ui/core/Item";
 import type ListItem from "sap/ui/core/ListItem";
 import RenderManager from "sap/ui/core/RenderManager";
 import { getText } from "./i18n";
 import { MetadataOptions } from "sap/ui/core/Element";
-import { ValueState } from "sap/ui/core/library";
+import { InvisibleMessageMode, ValueState } from "sap/ui/core/library";
 import type Button from "./Button";
 import FieldKeyboard from "./FieldKeyboard";
 import Input from "./Input";
@@ -28,10 +29,17 @@ import { ISized, SizeMode } from "./library";
 import {
 	createPickerList,
 	createPickerPopover,
+	getNextRow,
+	getPickerLabelIds,
+	getPickerListId,
+	getSelectedRow,
 	limitHeight,
 	setPickerHeader,
 } from "./picker";
 import { getEffectiveSize } from "./size";
+
+/** the popover behind a responsive one, which can be told to claim no focus */
+type AriaModalControl = Control & { _setAriaModal?(modal: boolean): void };
 
 /**
  * A simplified variant of <code>sap.m.ComboBox</code> for touch devices.
@@ -59,6 +67,12 @@ import { getEffectiveSize } from "./size";
  * beginning, and it is case insensitive</li>
  * </ul>
  *
+ * The focus stays in the field while the list is open. <kbd>Arrow Down</kbd>
+ * and <kbd>Arrow Up</kbd> go over the rows, <kbd>Enter</kbd> picks the one they
+ * have reached, and a screen reader is told of it with
+ * <code>aria-activedescendant</code>, as in <code>sap.m.ComboBox</code>. The
+ * value stays what it is until a row is picked.
+ *
  * On a phone the list takes the whole screen, the way
  * <code>sap.m.ComboBox</code> does. The field is behind it there, so the
  * picker brings a field of its own to go on typing in, and the OK button in
@@ -69,6 +83,10 @@ import { getEffectiveSize } from "./size";
 export default class ComboBox extends Control implements ISized {
 	/** whether the list is open, which the field shows as well */
 	private expanded = false;
+	/** the row the arrow keys have reached, while the field has the focus */
+	private activeRow: Button | null = null;
+	/** whether the list has nothing to show, see renderList */
+	private isListEmpty = false;
 	// Written by init and by setValue, which the constructor of the base class
 	// calls - that is, before the field declarations of this class are
 	// applied. Declared, they are types and nothing else, so nothing is
@@ -405,6 +423,9 @@ export default class ComboBox extends Control implements ISized {
 		if (this.getSelectedKey() && !this.getValue()) {
 			this.applySelectedKey(this.getSelectedKey());
 		}
+		// what announces something has to be on the page before it does, or a
+		// screen reader misses the first time, see renderList
+		InvisibleMessage.getInstance();
 		this.keyboardSupport.update();
 	}
 
@@ -484,6 +505,7 @@ export default class ComboBox extends Control implements ISized {
 
 		// the focus is on the row that is being tapped, and comes back
 		if (list?.getDomRef()?.contains(event.relatedTarget as Node | null)) {
+			this.setActiveRow(null);
 			return;
 		}
 		// what was typed on the on-screen keyboard alone is no change to the
@@ -494,6 +516,10 @@ export default class ComboBox extends Control implements ISized {
 	}
 
 	onsapenter(): void {
+		if (this.activeRow) {
+			this.activeRow.firePress();
+			return;
+		}
 		if (this.expanded) {
 			this.getPopover().close();
 		}
@@ -502,9 +528,57 @@ export default class ComboBox extends Control implements ISized {
 		this.commitChange();
 	}
 
-	onsapdown(): void {
-		if (this.isInteractive() && !this.expanded) {
+	onsapdown(event: Event): void {
+		if (this.expanded) {
+			this.moveActiveRow(event, 1);
+		} else if (this.isInteractive()) {
 			this.openPicker(true);
+		}
+	}
+
+	onsapup(event: Event): void {
+		if (this.expanded) {
+			this.moveActiveRow(event, -1);
+		}
+	}
+
+	/**
+	 * Goes on to the next row that can be picked, from the selected one where
+	 * the arrow keys have not been used yet. The last row in either direction
+	 * is the end.
+	 */
+	private moveActiveRow(event: Event, step: 1 | -1): void {
+		// the caret would go to the start or the end of the text
+		event.preventDefault();
+
+		if (this.isListEmpty) {
+			return;
+		}
+
+		const list = this.getPopover().getContent()[0] as VBox;
+		const next = getNextRow(list, this.activeRow ?? getSelectedRow(list), step);
+
+		if (next) {
+			this.setActiveRow(next);
+		}
+	}
+
+	/**
+	 * Marks the row <kbd>Enter</kbd> picks, for the eye and for a screen
+	 * reader. The focus stays in the field.
+	 */
+	private setActiveRow(row: Button | null): void {
+		const input = this.getInnerInput();
+
+		this.activeRow?.removeStyleClass("sizedPickerItemActive");
+		this.activeRow = row;
+
+		if (row) {
+			row.addStyleClass("sizedPickerItemActive");
+			row.getDomRef()?.scrollIntoView({ block: "nearest" });
+			input?.setAttribute("aria-activedescendant", row.getId());
+		} else {
+			input?.removeAttribute("aria-activedescendant");
 		}
 	}
 
@@ -599,14 +673,26 @@ export default class ComboBox extends Control implements ISized {
 	 */
 	private renderList(showAll: boolean, maxHeight?: number): void {
 		const popover = this.getPopover();
-		const list = this.createList(this.getFilteredItems(showAll));
+		const items = this.getFilteredItems(showAll);
+		const wasEmpty = this.expanded && this.isListEmpty;
 
+		this.setActiveRow(null);
+		// before the new list, which has the same id
+		popover.destroyContent();
+		const list = this.createList(items);
 		if (maxHeight !== undefined) {
 			limitHeight(list, maxHeight);
 		}
-
-		popover.destroyContent();
 		popover.addContent(list);
+
+		this.isListEmpty = items.length === 0;
+		if (this.isListEmpty && !wasEmpty) {
+			// the focus is in the field, so nobody would hear of it
+			InvisibleMessage.getInstance().announce(
+				getText("COMBOBOX_NO_MATCHING_ENTRY"),
+				InvisibleMessageMode.Polite,
+			);
+		}
 	}
 
 	/**
@@ -624,6 +710,7 @@ export default class ComboBox extends Control implements ISized {
 					placeholder: this.getPlaceholder(),
 					size: this.getSize(),
 					width: "100%",
+					ariaLabelledBy: getPickerLabelIds(this),
 					liveChange: (event) => {
 						// what is typed here is the user's, so it is not taken
 						// over as a value set from the outside - the change it
@@ -676,7 +763,7 @@ export default class ComboBox extends Control implements ISized {
 
 	private createList(items: Item[]): VBox {
 		if (items.length === 0) {
-			return new VBox({
+			return new VBox(getPickerListId(this), {
 				items: [
 					new Text({
 						text: getText("COMBOBOX_NO_MATCHING_ENTRY"),
@@ -686,7 +773,7 @@ export default class ComboBox extends Control implements ISized {
 			});
 		}
 
-		return createPickerList(items, {
+		return createPickerList(this, items, {
 			size: this.getSize(),
 			selectedItem: this.getSelectedItem(),
 			select: (item) => {
@@ -699,6 +786,8 @@ export default class ComboBox extends Control implements ISized {
 	}
 
 	private selectItem(item: Item): void {
+		// the popover takes a moment to close, and Enter must not pick again
+		this.setActiveRow(null);
 		this.applyValue(item.getText());
 		this.setProperty("selectedKey", item.getKey(), true);
 		this.getPopover().close();
@@ -725,22 +814,35 @@ export default class ComboBox extends Control implements ISized {
 	}
 
 	private getPopover(): ResponsivePopover {
-		return (
-			(this.getAggregation("_popover") as ResponsivePopover | null) ??
-			createPickerPopover(this, {
-				styleClass: "sizedComboBoxPopover",
-				// the field keeps the focus, so the user can go on typing while
-				// the list is open - on a phone it is behind the picker, which
-				// brings a field of its own instead
-				initialFocus: Device.system.phone ? undefined : this,
-				afterClose: () => {
-					this.onPopoverClosed();
-				},
-			})
-		);
+		const existing = this.getAggregation("_popover") as ResponsivePopover | null;
+
+		if (existing) {
+			return existing;
+		}
+
+		const popover = createPickerPopover(this, {
+			styleClass: "sizedComboBoxPopover",
+			// the field keeps the focus, so the user can go on typing while
+			// the list is open - on a phone it is behind the picker, which
+			// brings a field of its own instead
+			initialFocus: Device.system.phone ? undefined : this,
+			afterClose: () => {
+				this.onPopoverClosed();
+			},
+		});
+
+		if (!Device.system.phone) {
+			// A popover says it is modal. VoiceOver takes that at its word and
+			// keeps quiet about the active row, as it is the field outside that
+			// names it. sap.m.Select on the newest releases does the same.
+			(popover.getAggregation("_popup") as AriaModalControl | null)?._setAriaModal?.(false);
+		}
+
+		return popover;
 	}
 
 	private onPopoverClosed(): void {
+		this.setActiveRow(null);
 		this.setExpanded(false);
 
 		// what was typed into the picker of a phone never reaches the field
@@ -756,7 +858,7 @@ export default class ComboBox extends Control implements ISized {
 	 */
 	private setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
-		showExpanded(this, "sizedComboBox", expanded, `${this.getId()}-popover`);
+		showExpanded(this, "sizedComboBox", expanded, getPickerListId(this));
 	}
 
 	static renderer = {
@@ -769,12 +871,11 @@ export default class ComboBox extends Control implements ISized {
 
 			rm.voidStart("input", control.getId() + "-inner");
 			rm.class("sizedComboBoxInner");
-			renderExpandable(
-				rm,
-				"listbox",
-				control.expanded,
-				`${control.getId()}-popover`,
-			);
+			renderExpandable(rm, "listbox", control.expanded, getPickerListId(control));
+			rm.attr("aria-autocomplete", "list");
+			if (control.activeRow) {
+				rm.attr("aria-activedescendant", control.activeRow.getId());
+			}
 			renderLabels(rm, control);
 			renderValueState(rm, control);
 			rm.attr("type", "text");

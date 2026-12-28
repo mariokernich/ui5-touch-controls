@@ -184,6 +184,53 @@ describe("the controls react", () => {
 		await browser.keys(["Escape"]);
 		await expectNoPageErrors();
 	});
+
+	/** Presses the keys one after the other, once the list is open. */
+	async function pickWithKeys(name, keys) {
+		const control = await firstEnabledOfType(name);
+		const id = await control.getId();
+		const isOpen = () =>
+			browser.execute((popover) => sap.ui.getCore().byId(popover)?.isOpen() ?? false, `${id}-popover`);
+		const hasFocus = () =>
+			browser.execute(
+				(control) => sap.ui.getCore().byId(control).getFocusDomRef() === document.activeElement,
+				id,
+			);
+
+		// an Escape that comes before the focus is in the list closes nothing
+		// on the older releases, so one of the last test may still be open
+		await browser.execute((popover) => {
+			sap.ui.getCore().byId(popover)?.close();
+		}, `${id}-popover`);
+		await browser.waitUntil(async () => !(await isOpen()));
+		await browser.execute((control) => sap.ui.getCore().byId(control).focus(), id);
+		await browser.keys([keys[0]]);
+		await browser.waitUntil(isOpen, { timeoutMsg: `the ${name} did not open` });
+		// the popover hands the focus out once it has come up
+		await browser.pause(500);
+		for (const key of keys.slice(1)) {
+			await browser.keys([key]);
+		}
+		await browser.waitUntil(async () => !(await isOpen()) && (await hasFocus()), {
+			timeoutMsg: `the ${name} did not close, or did not get the focus back`,
+		});
+		await expectNoPageErrors();
+
+		return await control.getSelectedKey();
+	}
+
+	it("a Select is picked from with the keys alone", async () => {
+		// the first row has the focus, the last of the three is picked
+		expect(await pickWithKeys("Select", ["Enter", "ArrowDown", "ArrowDown", "Enter"])).toBe("c");
+		// and the Tab key goes over the rows as well
+		expect(await pickWithKeys("Select", ["Enter", "Tab", " "])).toBe("b");
+	});
+
+	it("a ComboBox is picked from with the keys alone", async () => {
+		// the last one is selected
+		expect(await pickWithKeys("ComboBox", ["ArrowDown", "ArrowUp", "Enter"])).toBe("a");
+		expect(await pickWithKeys("ComboBox", ["ArrowDown", "ArrowDown", "Enter"])).toBe("b");
+	});
 });
 
 describe("the sap.m originals", () => {

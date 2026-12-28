@@ -4,12 +4,14 @@ import ToolbarSpacer from "sap/m/ToolbarSpacer";
 import VBox from "sap/m/VBox";
 import { FlexRendertype, PlacementType } from "sap/m/library";
 import type Control from "sap/ui/core/Control";
+import InvisibleText from "sap/ui/core/InvisibleText";
 import type Item from "sap/ui/core/Item";
 import { TitleLevel } from "sap/ui/core/library";
 import Device from "sap/ui/Device";
 import Button from "./Button";
 import Toolbar from "./Toolbar";
 import { fitDialogBars } from "./fitDialogBars";
+import { getLabelIds, type LabelledControl } from "./labels";
 import type { SizeMode } from "./library";
 
 /*
@@ -17,7 +19,33 @@ import type { SizeMode } from "./library";
  * buttons, so a row is as big as the field and can be hit with a finger. On a
  * phone the popover takes the whole screen, the way sap.m does it there, and
  * brings a bar of its own - the field it belongs to is behind it.
+ *
+ * To a screen reader it is a listbox with an option per row, as in sap.m. The
+ * arrow keys go over the rows, because that is what a screen reader expects of
+ * a listbox: it hands them on and no longer reads the page with them. The rows
+ * stay buttons all the same, so the Tab key, Enter, Space and a tap do what
+ * they do on any button.
  */
+
+/** the id of the list a picker has opened, for what refers to it */
+export function getPickerListId(owner: Control): string {
+	return `${owner.getId()}-list`;
+}
+
+/**
+ * The ids of what names the list, and the field a phone picker is typed into:
+ * the labels of the control, or the heading of the picker where it has none.
+ */
+export function getPickerLabelIds(owner: LabelledControl): string[] {
+	const labels = getLabelIds(owner);
+
+	return labels.length > 0 ? labels : [getPickerNameId()];
+}
+
+/** the id of a hidden text with the heading a picker has by itself */
+function getPickerNameId(): string {
+	return InvisibleText.getStaticId("ui5.touch.controls", "PICKER_TITLE");
+}
 
 /** how a popover of a picker is set up, beyond what all of them share */
 export interface PickerPopoverSettings {
@@ -54,6 +82,10 @@ export function createPickerPopover(
 		afterClose: settings.afterClose,
 	});
 
+	if (!Device.system.phone) {
+		// on a phone the heading in the bar is the name
+		popover.addAriaLabelledBy(getPickerNameId());
+	}
 	popover.addStyleClass(settings.styleClass);
 	owner.setAggregation("_popover", popover, true);
 
@@ -109,16 +141,85 @@ export interface PickerListSettings {
 	decorate?: (button: Button, item: Item) => void;
 }
 
+/** the rows of a list, from top to bottom */
+function getRows(list: VBox): Button[] {
+	return list.getItems() as Button[];
+}
+
+/**
+ * The next row that can be picked.
+ *
+ * @param list the list of the picker
+ * @param from the row to start at, null for the end of the list the step
+ *        comes from
+ * @param step 1 for the way down, -1 for the way up
+ * @returns the row, or null where there is none left in that direction
+ */
+export function getNextRow(list: VBox, from: Button | null, step: 1 | -1): Button | null {
+	const rows = getRows(list);
+	let index = from ? rows.indexOf(from) : step > 0 ? -1 : rows.length;
+
+	do {
+		index += step;
+	} while (rows[index] && !rows[index].getEnabled());
+
+	return rows[index] ?? null;
+}
+
+/** the row of the selected item, null where it is not in the list */
+export function getSelectedRow(list: VBox): Button | null {
+	return getRows(list).find((row) => row.getProperty("_selected") === true) ?? null;
+}
+
+/**
+ * Lets the arrow keys, Home and End move the focus once it is on a row. The
+ * Tab key goes from row to row as well, as that is what it does with buttons.
+ */
+function addRowNavigation(list: VBox): void {
+	const move = (event: Event, step: 1 | -1, fromEnd = false): void => {
+		const current = getRows(list).find((row) =>
+			row.getDomRef()?.contains(event.target as Node | null),
+		);
+
+		// the list would be scrolled as well
+		event.preventDefault();
+		getNextRow(list, fromEnd ? null : (current ?? null), step)?.focus();
+	};
+
+	list.addEventDelegate({
+		onsapdown: (event: Event) => {
+			move(event, 1);
+		},
+		onsapup: (event: Event) => {
+			move(event, -1);
+		},
+		onsaphome: (event: Event) => {
+			move(event, 1, true);
+		},
+		onsapend: (event: Event) => {
+			move(event, -1, true);
+		},
+	});
+}
+
 /**
  * The list of a picker: one of the library's buttons per item, so the rows
  * carry the size of the control. An item that is not enabled is shown, but
  * cannot be picked.
  *
+ * It has the same id every time, so the one of the last opening has to be
+ * destroyed before.
+ *
+ * @param owner the control the list belongs to
  * @param items the items to show
  * @param settings how the rows are made
  */
-export function createPickerList(items: Item[], settings: PickerListSettings): VBox {
-	return new VBox({
+export function createPickerList(
+	owner: LabelledControl,
+	items: Item[],
+	settings: PickerListSettings,
+): VBox {
+	const list = new VBox(getPickerListId(owner), {
 		// without Bare the flex box would wrap every row in a div of its own,
 		// which the styling of the list would have to work around
 		renderType: FlexRendertype.Bare,
@@ -133,6 +234,7 @@ export function createPickerList(items: Item[], settings: PickerListSettings): V
 				},
 			});
 
+			button.setProperty("_selected", item === settings.selectedItem);
 			button.addStyleClass("sizedPickerItem");
 			if (item === settings.selectedItem) {
 				button.addStyleClass("sizedPickerItemSelected");
@@ -142,6 +244,19 @@ export function createPickerList(items: Item[], settings: PickerListSettings): V
 			return button;
 		}),
 	}).addStyleClass("sizedPickerList");
+
+	// a VBox has no property for its role
+	list.addEventDelegate({
+		onAfterRendering: () => {
+			const dom = list.getDomRef();
+
+			dom?.setAttribute("role", "listbox");
+			dom?.setAttribute("aria-labelledby", getPickerLabelIds(owner).join(" "));
+		},
+	});
+	addRowNavigation(list);
+
+	return list;
 }
 
 /**
