@@ -14,7 +14,7 @@ import { getText } from "./i18n";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { InvisibleMessageMode, ValueState } from "sap/ui/core/library";
 import type Button from "./Button";
-import FieldKeyboard from "./FieldKeyboard";
+import FieldKeyboard, { MarkableEvent } from "./FieldKeyboard";
 import Input from "./Input";
 import Toolbar from "./Toolbar";
 import {
@@ -71,7 +71,9 @@ type AriaModalControl = Control & { _setAriaModal?(modal: boolean): void };
  * and <kbd>Arrow Up</kbd> go over the rows, <kbd>Enter</kbd> picks the one they
  * have reached, and a screen reader is told of it with
  * <code>aria-activedescendant</code>, as in <code>sap.m.ComboBox</code>. The
- * value stays what it is until a row is picked.
+ * value stays what it is until a row is picked. <kbd>Escape</kbd> closes the
+ * list and leaves the text alone, <kbd>Tab</kbd> closes it and goes on to the
+ * next field.
  *
  * On a phone the list takes the whole screen, the way
  * <code>sap.m.ComboBox</code> does. The field is behind it there, so the
@@ -503,6 +505,13 @@ export default class ComboBox extends Control implements ISized {
 	onfocusout(event: FocusEvent): void {
 		const list = this.getAggregation("_popover") as ResponsivePopover | null;
 
+		// The picker of a phone takes the focus along with the screen. Up to UI5
+		// 1.130 the focus waits beside it until the picker is up, which is not
+		// the user leaving. What was typed is reported when the picker closes.
+		if (Device.system.phone && this.expanded) {
+			return;
+		}
+
 		// the focus is on the row that is being tapped, and comes back
 		if (list?.getDomRef()?.contains(event.relatedTarget as Node | null)) {
 			this.setActiveRow(null);
@@ -526,6 +535,47 @@ export default class ComboBox extends Control implements ISized {
 		// the browser fires its change after this; commitChange lets only one
 		// of the two through
 		this.commitChange();
+	}
+
+	/**
+	 * Closes the list and nothing else: what was typed stays, and a dialog the
+	 * field is in stays open, as with <code>sap.m.ComboBox</code>.
+	 */
+	onsapescape(event: MarkableEvent): void {
+		if (this.expanded) {
+			event.setMarked();
+			event.preventDefault();
+			this.getPopover().close();
+		}
+	}
+
+	onsaptabnext(): void {
+		this.leaveList();
+	}
+
+	onsaptabprevious(): void {
+		this.leaveList();
+	}
+
+	/**
+	 * Closes the list because the Tab key is about to move the focus.
+	 *
+	 * Where it goes is up to the browser, which takes what is next on the page.
+	 * For the first or the last field that can be the list, where the Tab key
+	 * then went round in circles. So the list is taken out of its way for the
+	 * moment it is still there.
+	 */
+	private leaveList(): void {
+		if (this.expanded) {
+			this.setListInert(true);
+			this.getPopover().close();
+		}
+	}
+
+	private setListInert(inert: boolean): void {
+		const popover = this.getAggregation("_popover") as ResponsivePopover | null;
+
+		popover?.getDomRef()?.toggleAttribute("inert", inert);
 	}
 
 	onsapdown(event: Event): void {
@@ -842,6 +892,7 @@ export default class ComboBox extends Control implements ISized {
 	}
 
 	private onPopoverClosed(): void {
+		this.setListInert(false);
 		this.setActiveRow(null);
 		this.setExpanded(false);
 

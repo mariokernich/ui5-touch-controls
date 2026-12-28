@@ -1,3 +1,4 @@
+import Dialog from "sap/m/Dialog";
 import type Control from "sap/ui/core/Control";
 import type EventProvider from "sap/ui/base/EventProvider";
 import Core from "sap/ui/core/Core";
@@ -40,6 +41,21 @@ export function place<T extends Control>(control: T): T {
 	render();
 
 	return control;
+}
+
+/** Shows a control in a dialog, and comes back once the dialog is all there. */
+export async function placeInDialog(control: Control): Promise<Dialog> {
+	const dialog = new Dialog({ content: [control] });
+	let isUp = false;
+
+	placed.push(dialog);
+	dialog.attachAfterOpen(() => {
+		isUp = true;
+	});
+	dialog.open();
+	await waitFor(() => isUp, "the dialog did not open");
+
+	return dialog;
 }
 
 /**

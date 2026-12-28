@@ -19,6 +19,7 @@ import {
 	EventLog,
 	keydown,
 	place,
+	placeInDialog,
 	render,
 	setLanguage,
 	tap,
@@ -95,6 +96,15 @@ function fruitsWithGap(): Item[] {
 
 async function opened(control: Control): Promise<void> {
 	await waitFor(() => Boolean(popoverOf(control)?.isOpen()), "the picker did not open");
+}
+
+/** waits until the rows can be seen, and get the focus - up to 1.130 that is after isOpen */
+async function shown(control: Control): Promise<void> {
+	await opened(control);
+	await waitFor(
+		() => Boolean(rows(control)[0].getDomRef()?.getClientRects().length),
+		"the rows did not show",
+	);
 }
 
 async function closed(control: Control): Promise<void> {
@@ -666,6 +676,107 @@ QUnit.test("on a phone the list brings a field to type in, and reports the chang
 		assert.strictEqual(log.count("change"), 1, "an unchanged value is not reported again");
 	});
 });
+
+QUnit.test("on a phone the arrow key opens the list, and it stays open", async (assert) => {
+	await onPhone(async () => {
+		const comboBox = place(new ComboBox({ items: fruits() }));
+		const log = new EventLog().listen(comboBox, "change");
+
+		// without the focus in the field there is none to be taken from it
+		field(comboBox).focus();
+		keydown(field(comboBox), "ArrowDown");
+		await opened(comboBox);
+		await waitFor(
+			() => popoverOf(comboBox).getDomRef()?.contains(document.activeElement) ?? false,
+			"the focus did not get into the picker",
+		);
+
+		assert.ok(popoverOf(comboBox).isOpen());
+		assert.strictEqual(field(comboBox).getAttribute("aria-expanded"), "true");
+
+		await close(comboBox);
+		assert.strictEqual(log.count("change"), 0, "nothing was typed or picked");
+	});
+});
+
+QUnit.test("Escape closes the list, and what was typed stays without being reported", async (assert) => {
+	const comboBox = place(new ComboBox({ items: fruits() }));
+	const log = new EventLog().listen(comboBox, "change");
+
+	field(comboBox).focus();
+	type(field(comboBox), "an");
+	await shown(comboBox);
+	assert.ok(keydown(field(comboBox), "Escape").defaultPrevented, "the key is used up");
+	await closed(comboBox);
+
+	assert.strictEqual(comboBox.getValue(), "an");
+	assert.strictEqual(field(comboBox).value, "an");
+	assert.strictEqual(document.activeElement, field(comboBox), "the focus stays in the field");
+	assert.strictEqual(log.count("change"), 0);
+	assert.notOk(keydown(field(comboBox), "Escape").defaultPrevented, "a closed list needs no key");
+});
+
+QUnit.test("Escape closes the list before the dialog the field is in", async (assert) => {
+	const comboBox = new ComboBox({ items: fruits() });
+	const dialog = await placeInDialog(comboBox);
+	// isOpen still says yes while the dialog is on its way out
+	const log = new EventLog().listen(dialog, "beforeClose");
+
+	field(comboBox).focus();
+	keydown(field(comboBox), "ArrowDown");
+	await shown(comboBox);
+
+	keydown(field(comboBox), "Escape");
+	await closed(comboBox);
+	assert.strictEqual(log.count("beforeClose"), 0, "the first one is for the list");
+
+	keydown(field(comboBox), "Escape");
+	assert.strictEqual(log.count("beforeClose"), 1, "the second one is for the dialog");
+	await waitFor(() => !dialog.isOpen(), "the dialog did not close");
+});
+
+for (const [name, init] of [
+	["Tab", {}],
+	["Shift+Tab", { shiftKey: true }],
+] as [string, KeyboardEventInit][]) {
+	QUnit.test(`${name} closes the list and does not lead into it`, async (assert) => {
+		const comboBox = place(new ComboBox({ items: fruits() }));
+		const next = place(new ComboBox());
+		const log = new EventLog().listen(comboBox, "change");
+		/** what the browser does where the list is the next thing on the page */
+		const enterList = () => {
+			popoverOf(comboBox).getDomRef()?.querySelector<HTMLElement>("[tabindex]")?.focus();
+		};
+
+		field(comboBox).focus();
+		type(field(comboBox), "an");
+		await shown(comboBox);
+
+		assert.notOk(
+			keydown(field(comboBox), "Tab", init).defaultPrevented,
+			"where the focus goes is up to the browser",
+		);
+		enterList();
+		assert.strictEqual(document.activeElement, field(comboBox), "but not into the list");
+
+		field(next).focus();
+		await closed(comboBox);
+		await waitFor(() => !comboBox.getDomRef()?.querySelector("[aria-expanded=true]"), "it shows as open");
+
+		assert.strictEqual(document.activeElement, field(next), "the focus stays where it went");
+		assert.deepEqual(
+			log.entries.map((entry) => entry.parameters.value),
+			["an"],
+			"what was typed is reported, once",
+		);
+
+		keydown(field(comboBox), "ArrowDown");
+		await shown(comboBox);
+		rows(comboBox)[1].focus();
+		assert.strictEqual(focusedRow(), "Banana", "the next time the list can be used again");
+		await close(comboBox);
+	});
+}
 
 /** the text of the row the field says is the active one */
 function activeRow(comboBox: ComboBox): string {
