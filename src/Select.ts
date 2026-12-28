@@ -20,6 +20,7 @@ import {
 	createPickerList,
 	createPickerPopover,
 	getPickerListId,
+	getStartRow,
 	setPickerHeader,
 } from "./picker";
 import { getEffectiveSize } from "./size";
@@ -54,7 +55,8 @@ import { getEffectiveSize } from "./size";
  * <code>sap.m.Select</code> does, and is left again by the Cancel button in
  * its bar.
  *
- * The focus goes into the list when it opens. The arrow keys,
+ * <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Arrow Down</kbd> open the list
+ * like a tap does, and the focus goes to the selected row. The arrow keys,
  * <kbd>Home</kbd>, <kbd>End</kbd> and <kbd>Tab</kbd> move it from row to row,
  * <kbd>Enter</kbd> and <kbd>Space</kbd> pick the row that has it. A screen
  * reader finds a listbox with options and hears which one is selected.
@@ -255,6 +257,14 @@ export default class Select extends Control implements ISized {
 		this.togglePicker();
 	}
 
+	onsapdown(event: Event): void {
+		if (this.isInteractive() && !this.expanded) {
+			// the arrow key would scroll the page
+			event.preventDefault();
+			this.openPicker();
+		}
+	}
+
 	/**
 	 * A label can only point at a native field, which the select is not. It
 	 * points at a hidden one instead, which hands the focus on to the select.
@@ -294,16 +304,20 @@ export default class Select extends Control implements ISized {
 
 		const popover = this.getPopover();
 
+		// before the new list, which has the same id
 		popover.destroyContent();
-		popover.addContent(
-			createPickerList(this, this.getItems(), {
-				size: this.getSize(),
-				selectedItem: this.getSelectedItem(),
-				select: (item) => {
-					this.selectItem(item);
-				},
-			}),
-		);
+		const list = createPickerList(this, this.getItems(), {
+			size: this.getSize(),
+			selectedItem: this.getSelectedItem(),
+			select: (item) => {
+				this.selectItem(item);
+			},
+		});
+		popover.addContent(list);
+		// The browser scrolls to what gets the focus, so a long list opens where
+		// the selected row is. Scrolling it by hand would not last: Safari on an
+		// iPhone goes back to the focus once the popover is open.
+		popover.setInitialFocus(getStartRow(list) ?? "");
 
 		if (Device.system.phone) {
 			// built anew every time, so it carries the size the control has now

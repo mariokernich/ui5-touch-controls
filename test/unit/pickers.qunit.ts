@@ -23,6 +23,7 @@ import {
 	setLanguage,
 	tap,
 	type,
+	wait,
 	waitFor,
 } from "./helpers";
 
@@ -312,11 +313,9 @@ QUnit.test("the arrow keys move the focus over the rows, and only what can be pi
 	pressFocused("Enter");
 	await opened(select);
 	await waitFor(() => focusedRow() !== null, "no row has the focus");
-	assert.strictEqual(focusedRow(), "Apple", "the first row has it, as ever");
+	assert.strictEqual(focusedRow(), "Banana");
 
 	assert.notOk(pressFocused("ArrowDown"), "the list does not scroll away under the focus");
-	assert.strictEqual(focusedRow(), "Banana");
-	pressFocused("ArrowDown");
 	assert.strictEqual(focusedRow(), "Date", "past the one that is not enabled");
 	pressFocused("ArrowDown");
 	assert.strictEqual(focusedRow(), "Date", "the last one is the end");
@@ -331,6 +330,113 @@ QUnit.test("the arrow keys move the focus over the rows, and only what can be pi
 
 	assert.ok(pressFocused("Tab"), "the Tab key is left to the browser");
 	assert.strictEqual(select.getSelectedKey(), "banana", "nothing is picked on the way");
+});
+
+/** the row that has the focus once the list is open and has come to rest */
+async function startRow(select: Select, open: () => void): Promise<string | null> {
+	open();
+	await opened(select);
+	await waitFor(() => focusedRow() !== null, "no row has the focus");
+	// what the popover does after it has opened must not take it away again
+	await wait(400);
+
+	return focusedRow();
+}
+
+async function close(control: Control): Promise<void> {
+	popoverOf(control).close();
+	await closed(control);
+}
+
+QUnit.test("the list opens on the selected row, however it is opened", async (assert) => {
+	const select = place(new Select({ items: fruits(), selectedKey: "cherry" }));
+	const frame = select.getDomRef("frame") as HTMLElement;
+
+	const ways: [string, () => void][] = [
+		["a tap", () => tap(frame)],
+		["Enter", () => keydown(frame, "Enter")],
+		["Space", () => keydown(frame, " ")],
+		["Arrow Down", () => keydown(frame, "ArrowDown")],
+	];
+	for (const [way, open] of ways) {
+		assert.strictEqual(await startRow(select, open), "Cherry", way);
+		await close(select);
+	}
+
+	select.setSelectedKey("banana");
+	assert.strictEqual(await startRow(select, () => tap(frame)), "Banana", "the one of the moment");
+});
+
+QUnit.test("Enter twice leaves the value as it is", async (assert) => {
+	const select = place(new Select({ items: fruits(), selectedKey: "cherry" }));
+	const log = new EventLog().listen(select, "change");
+
+	await startRow(select, () => keydown(select.getDomRef("frame") as HTMLElement, "Enter"));
+	// what a browser makes of Enter on a button
+	(document.activeElement as HTMLElement).click();
+	await closed(select);
+
+	assert.strictEqual(select.getSelectedKey(), "cherry");
+	assert.strictEqual(log.count("change"), 0);
+});
+
+QUnit.test("without a selected row that can be picked the list opens on the first that can", async (assert) => {
+	const nothing = place(
+		new Select({ items: fruits(), selectedKey: "nothing", forceSelection: false }),
+	);
+	const tapOn = (select: Select) => () => tap(select.getDomRef("frame") as HTMLElement);
+
+	assert.strictEqual(await startRow(nothing, tapOn(nothing)), "Apple", "nothing is selected");
+	await close(nothing);
+
+	const items = fruits();
+	items[0].setEnabled(false);
+	const disabled = place(new Select({ items: items, selectedKey: "apple" }));
+
+	assert.strictEqual(await startRow(disabled, tapOn(disabled)), "Banana", "it is not enabled");
+	await close(disabled);
+
+	const none = place(new Select());
+	tapOn(none)();
+	await opened(none);
+	assert.deepEqual(rows(none), [], "a list without rows opens as well");
+});
+
+/** Opens a list of 200 rows with the 150th selected, and says where that one is. */
+async function openLongList(assert: Assert): Promise<void> {
+	const items = Array.from(
+		{ length: 200 },
+		(_, index) => new Item({ key: String(index), text: `Entry ${index}` }),
+	);
+	const select = place(new Select({ items: items, selectedKey: "150" }));
+
+	assert.strictEqual(
+		await startRow(select, () => tap(select.getDomRef("frame") as HTMLElement)),
+		"Entry 150",
+	);
+
+	const row = (document.activeElement as HTMLElement).getBoundingClientRect();
+	const middle = document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2);
+	assert.ok(document.activeElement?.contains(middle), "it is scrolled to, and nothing covers it");
+	await close(select);
+}
+
+QUnit.test("a long list opens where the selected row is", openLongList);
+
+QUnit.test("on a phone the list opens on the selected row as well", async (assert) => {
+	await onPhone(async () => {
+		await openLongList(assert);
+
+		const select = place(
+			new Select({ items: fruits(), selectedKey: "nothing", forceSelection: false }),
+		);
+		assert.strictEqual(
+			await startRow(select, () => tap(select.getDomRef("frame") as HTMLElement)),
+			"Apple",
+			"and on the first one where none is selected",
+		);
+		await close(select);
+	});
 });
 
 QUnit.module("ComboBox", {

@@ -172,6 +172,16 @@ export function getSelectedRow(list: VBox): Button | null {
 }
 
 /**
+ * The row that gets the focus when the list opens: the selected one, or the
+ * first one that can be picked where none is selected or it is not enabled.
+ */
+export function getStartRow(list: VBox): Button | null {
+	const selected = getSelectedRow(list);
+
+	return selected?.getEnabled() ? selected : getNextRow(list, null, 1);
+}
+
+/**
  * Lets the arrow keys, Home and End move the focus once it is on a row. The
  * Tab key goes from row to row as well, as that is what it does with buttons.
  */

@@ -220,8 +220,10 @@ describe("the controls react", () => {
 	}
 
 	it("a Select is picked from with the keys alone", async () => {
-		// the first row has the focus, the last of the three is picked
-		expect(await pickWithKeys("Select", ["Enter", "ArrowDown", "ArrowDown", "Enter"])).toBe("c");
+		// the second of the three is selected, and has the focus
+		expect(await pickWithKeys("Select", ["Enter", "Enter"])).toBe("b");
+		expect(await pickWithKeys("Select", ["Enter", "ArrowDown", "Enter"])).toBe("c");
+		expect(await pickWithKeys("Select", ["ArrowDown", "Home", "Enter"])).toBe("a");
 		// and the Tab key goes over the rows as well
 		expect(await pickWithKeys("Select", ["Enter", "Tab", " "])).toBe("b");
 	});
