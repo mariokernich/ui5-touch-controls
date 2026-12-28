@@ -380,6 +380,38 @@ QUnit.test("Enter twice leaves the value as it is", async (assert) => {
 	assert.strictEqual(log.count("change"), 0);
 });
 
+QUnit.test("the key that opens the list does not press the row that gets the focus", async (assert) => {
+	const select = place(new Select({ items: fruits(), selectedKey: "cherry" }));
+	const frame = select.getDomRef("frame") as HTMLElement;
+
+	// on some releases the row has the focus before the browser is done with the
+	// key, and a button is pressed by what is left of it
+	for (const key of ["Enter", " ", "ArrowDown"]) {
+		assert.ok(keydown(frame, key).defaultPrevented, `"${key}"`);
+		await opened(select);
+		await close(select);
+	}
+});
+
+QUnit.test("a row that is reached while the list comes up keeps the focus", async (assert) => {
+	const select = place(new Select({ items: fruits(), selectedKey: "apple" }));
+
+	tap(select.getDomRef("frame") as HTMLElement);
+	await waitFor(() => focusedRow() !== null, "no row has the focus");
+	pressFocused("ArrowDown");
+	// the popover gives the focus out once more when it is done, on the
+	// releases that have done so before as well
+	await wait(400);
+	assert.strictEqual(focusedRow(), "Banana");
+	await close(select);
+
+	assert.strictEqual(
+		await startRow(select, () => tap(select.getDomRef("frame") as HTMLElement)),
+		"Apple",
+		"the next time it is the selected row again",
+	);
+});
+
 QUnit.test("without a selected row that can be picked the list opens on the first that can", async (assert) => {
 	const nothing = place(
 		new Select({ items: fruits(), selectedKey: "nothing", forceSelection: false }),

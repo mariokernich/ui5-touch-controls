@@ -146,6 +146,13 @@ function getRows(list: VBox): Button[] {
 	return list.getItems() as Button[];
 }
 
+/** the row an event comes from, null where it comes from none */
+function findRow(list: VBox, event: Event): Button | null {
+	return (
+		getRows(list).find((row) => row.getDomRef()?.contains(event.target as Node | null)) ?? null
+	);
+}
+
 /**
  * The next row that can be picked.
  *
@@ -182,18 +189,33 @@ export function getStartRow(list: VBox): Button | null {
 }
 
 /**
+ * Makes the list hand a focus it is given on to a row: to the one that had it
+ * last, and to the start row before that.
+ *
+ * A popover gives the focus out twice on the newer releases, before its
+ * animation and after it. With a row as the initial focus the second time would
+ * undo what the arrow keys have done in between.
+ */
+function addRowFocus(list: VBox): void {
+	let current: Button | null = null;
+
+	list.addEventDelegate({
+		onfocusin: (event: FocusEvent) => {
+			current = findRow(list, event) ?? current;
+		},
+	});
+	list.getFocusDomRef = () => (current ?? getStartRow(list))?.getFocusDomRef() ?? null;
+}
+
+/**
  * Lets the arrow keys, Home and End move the focus once it is on a row. The
  * Tab key goes from row to row as well, as that is what it does with buttons.
  */
 function addRowNavigation(list: VBox): void {
 	const move = (event: Event, step: 1 | -1, fromEnd = false): void => {
-		const current = getRows(list).find((row) =>
-			row.getDomRef()?.contains(event.target as Node | null),
-		);
-
 		// the list would be scrolled as well
 		event.preventDefault();
-		getNextRow(list, fromEnd ? null : (current ?? null), step)?.focus();
+		getNextRow(list, fromEnd ? null : findRow(list, event), step)?.focus();
 	};
 
 	list.addEventDelegate({
@@ -264,6 +286,7 @@ export function createPickerList(
 			dom?.setAttribute("aria-labelledby", getPickerLabelIds(owner).join(" "));
 		},
 	});
+	addRowFocus(list);
 	addRowNavigation(list);
 
 	return list;

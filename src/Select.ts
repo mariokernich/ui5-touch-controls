@@ -247,7 +247,11 @@ export default class Select extends Control implements ISized {
 		}
 	}
 
-	onsapenter(): void {
+	onsapenter(event: Event): void {
+		// A button is pressed by the second half of the key, the keypress. On
+		// UI5 1.140 the selected row has the focus by then, and would be picked
+		// by the Enter that opens the list.
+		event.preventDefault();
 		this.togglePicker();
 	}
 
@@ -317,7 +321,7 @@ export default class Select extends Control implements ISized {
 		// The browser scrolls to what gets the focus, so a long list opens where
 		// the selected row is. Scrolling it by hand would not last: Safari on an
 		// iPhone goes back to the focus once the popover is open.
-		popover.setInitialFocus(getStartRow(list) ?? "");
+		popover.setInitialFocus(getStartRow(list) ? list : "");
 
 		if (Device.system.phone) {
 			// built anew every time, so it carries the size the control has now
