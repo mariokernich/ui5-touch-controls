@@ -7,31 +7,23 @@
 @sapField_HorizonNGEnabled: missing;
 @sapHoverColor: missing;
 
+/* what these releases do not have as a parameter yet - see Compat.less */
+@sapField_Selector_ReadOnly_BorderStyle: dashed;
+@sapButton_FontFamily: @sapFontBoldFamily;
+
 @import "/resources/sap/ui/core/themes/sap_horizon_dark/base.less";
 @import "/resources/sap/ui/core/themes/sap_horizon_dark/global.less";
 
 /* how the early Horizon releases draw a hovered button */
 @import "../base/EarlyHorizon.less";
 
-/* see the note in sap_horizon: the Horizon defaults give Ghost the ordinary
-   button look on a plain page - background, border, text colour, hover and
-   active - unlike every other theme */
-.sizedButtonGhost {
-	background-color: @sapButton_Background;
-	border-color: @sapButton_BorderColor;
-	color: @sapButton_TextColor;
-}
+/* a subtle link has the color of the text around it here, so it is underlined
+   to be told from it - see Link.less */
+@touchLinkSubtleTextDecoration: underline;
 
-.sizedButtonGhost:hover:not(.sizedButtonActive) {
-	background-color: @sapButton_Hover_Background;
-	border-color: @sapButton_Hover_BorderColor;
-	color: @sapButton_Hover_TextColor;
-}
+/* the bold font of the theme, and no weight on top of it - see Button.less */
+@touchButtonEmphasizedFontFamily: @sapFontBoldFamily;
+@touchButtonFilledFontWeight: normal;
 
-.sizedButtonGhost.sizedButtonActive {
-	background-color: @sapButton_Active_Background;
-	border-color: @sapButton_Active_BorderColor;
-	color: @sapButton_Active_TextColor;
-	-webkit-box-shadow: inset 0 0 0 1px @sapButton_Active_BorderColor;
-	box-shadow: inset 0 0 0 1px @sapButton_Active_BorderColor;
-}
+/* on a plain page a Ghost button is filled like any other - see Button.less */
+@touchButtonGhostBackground: @sapButton_Background;

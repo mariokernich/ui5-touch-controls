@@ -51,6 +51,12 @@ declare module "./Input" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the input field.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -69,6 +75,7 @@ declare module "./Input" {
                      * a popover below the field while the field has the focus.
                      *
                      * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
          */
         showKeyboard?: boolean | PropertyBindingInfo | `{${string}}`;
 
@@ -79,9 +86,9 @@ declare module "./Input" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key fires
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key fires
                      * <code>change</code> and <code>submit</code>. The
                      * <code>maxLength</code> of the field is handed down to it.
          */
@@ -199,6 +206,20 @@ declare module "./Input" {
          */
         setValueState(valueState: ValueState): this;
 
+        // property: valueStateText
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        setValueStateText(valueStateText: string): this;
+
         // property: width
 
         /**
@@ -234,6 +255,7 @@ declare module "./Input" {
                      * a popover below the field while the field has the focus.
                      *
                      * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
          */
         getShowKeyboard(): boolean;
 
@@ -246,6 +268,7 @@ declare module "./Input" {
                      * a popover below the field while the field has the focus.
                      *
                      * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
          */
         setShowKeyboard(showKeyboard: boolean): this;
 
@@ -258,9 +281,9 @@ declare module "./Input" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key fires
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key fires
                      * <code>change</code> and <code>submit</code>. The
                      * <code>maxLength</code> of the field is handed down to it.
          */
@@ -273,9 +296,9 @@ declare module "./Input" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key fires
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key fires
                      * <code>change</code> and <code>submit</code>. The
                      * <code>maxLength</code> of the field is handed down to it.
          */
@@ -288,9 +311,9 @@ declare module "./Input" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key fires
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key fires
                      * <code>change</code> and <code>submit</code>. The
                      * <code>maxLength</code> of the field is handed down to it.
          */

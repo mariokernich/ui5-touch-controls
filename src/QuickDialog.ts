@@ -3,7 +3,7 @@ import Link from "sap/m/Link";
 import Text from "sap/m/Text";
 import ToolbarSpacer from "sap/m/ToolbarSpacer";
 import VBox from "sap/m/VBox";
-import { ButtonType } from "sap/m/library";
+import { ButtonType, InputType } from "sap/m/library";
 import ManagedObject from "sap/ui/base/ManagedObject";
 import type Control from "sap/ui/core/Control";
 import { ValueState } from "sap/ui/core/library";
@@ -11,10 +11,13 @@ import ListItem from "sap/ui/core/ListItem";
 import Button from "./Button";
 import ComboBox from "./ComboBox";
 import Input from "./Input";
+import Label from "./Label";
+import NumberPad from "./NumberPad";
 import OverflowToolbar from "./OverflowToolbar";
 import { dialogHasFooter } from "./compat";
 import { getText } from "./i18n";
 import { SizeMode } from "./library";
+import { toNumberText } from "./numberText";
 
 export interface IQuickDialogOptions {
 	/** the buttons of the dialog, in their order - <code>[Ok]</code> by default */
@@ -32,7 +35,10 @@ export interface IQuickDialogOptions {
 	toolbarSpacer?: boolean;
 	/** the action whose button is emphasized */
 	emphasizedAction?: MessageAction | string;
-	/** the size of the buttons - <code>M</code> by default */
+	/**
+	 * the size of the buttons - the one set for the application with
+	 * <code>DefaultSize</code> by default, or <code>M</code>
+	 */
 	buttonSize?: SizeMode;
 }
 
@@ -61,6 +67,52 @@ function actionText(action: MessageAction | string): string {
 	return typeof action === "string"
 		? action
 		: getText(`QUICKDIALOG_${MessageAction[action].toUpperCase()}`);
+}
+
+/**
+ * The size of a control that may have been given one. A control that is handed
+ * no size at all takes the one of the application, see DefaultSize; handed an
+ * undefined one it would not.
+ */
+function sized(size?: SizeMode): { size?: SizeMode } {
+	return size ? { size: size } : {};
+}
+
+/** what a number dialog lets through */
+interface NumberLimits {
+	min: number;
+	max?: number;
+	decimals: number;
+}
+
+/** the number in a text, null where there is none */
+function parseNumber(text: string): number | null {
+	return /\d/.test(text) ? Number(text) : null;
+}
+
+/** what is wrong with a number, empty where nothing is */
+function checkNumber(text: string, limits: NumberLimits): string {
+	const { min, max, decimals } = limits;
+	const number = parseNumber(text);
+
+	if (number === null) {
+		return getText("QUICKDIALOG_NUMBER_MISSING");
+	}
+	// what was typed counts: "1.000" is no thousand here, but may be meant so
+	if ((text.split(".")[1] ?? "").length > decimals) {
+		return decimals === 0
+			? getText("QUICKDIALOG_NUMBER_WHOLE")
+			: getText("QUICKDIALOG_NUMBER_DECIMALS", [decimals]);
+	}
+	if (number >= min && (max === undefined || number <= max)) {
+		return "";
+	}
+
+	const lowest = toNumberText(String(min));
+
+	return max === undefined
+		? getText("QUICKDIALOG_NUMBER_MIN", [lowest])
+		: getText("QUICKDIALOG_NUMBER_RANGE", [lowest, toNumberText(String(max))]);
 }
 
 /** the actions of a dialog that was not given any */
@@ -113,13 +165,13 @@ export default class QuickDialog extends ManagedObject {
 		const input = new Input({
 			value: options.value,
 			placeholder: options.placeholder,
-			size: options.inputSize ?? SizeMode.M,
 			width: "100%",
+			...sized(options.inputSize),
 		});
 
 		return QuickDialog.open(
 			options,
-			[...QuickDialog.createLabel(options.label), input],
+			[...QuickDialog.createLabel(input, options.label, options.inputSize), input],
 			{
 				result: (action) => ({ action: action, value: input.getValue() }),
 				setUp: (dialog, choose) => {
@@ -127,6 +179,112 @@ export default class QuickDialog extends ManagedObject {
 					input.attachSubmit(() => {
 						choose(QuickDialog.getDefaultAction(options));
 					});
+				},
+			},
+		);
+	}
+
+	/**
+	 * Asks for a number, with a {@link ui5.touch.controls.NumberPad} right in
+	 * the dialog. The value that is there is selected, so the first digit
+	 * replaces it.
+	 *
+	 * The default action - the emphasized one, or the first one where none is
+	 * emphasized - only gets through with a number that is allowed; otherwise
+	 * the dialog stays open and says what is wrong. The enter of the pad and
+	 * <kbd>Enter</kbd> stand for it.
+	 *
+	 * @param options.min the lowest number, <code>0</code> by default. With a
+	 *   negative one the pad has a minus.
+	 * @param options.max the highest number
+	 * @param options.decimals how many decimal places there may be, none by
+	 *   default. With some the pad has a decimal separator.
+	 * @param options.inputSize the size of the field and of the pad
+	 * @returns the action the user chose and the number in the field,
+	 *   <code>null</code> where that is none
+	 */
+	static number(
+		options: {
+			label?: string;
+			placeholder?: string;
+			value?: number;
+			min?: number;
+			max?: number;
+			decimals?: number;
+			inputSize?: SizeMode;
+		} & IQuickDialogOptions,
+	): Promise<{
+		action: MessageAction | string;
+		value: number | null;
+	}> {
+		const limits: NumberLimits = {
+			min: options.min ?? 0,
+			max: options.max,
+			decimals: options.decimals ?? 0,
+		};
+		const allOptions: IQuickDialogOptions = {
+			...options,
+			actions: options.actions ?? [MessageAction.Ok, MessageAction.Cancel],
+			emphasizedAction:
+				options.emphasizedAction ?? (options.actions ? undefined : MessageAction.Ok),
+		};
+		const defaultAction = QuickDialog.getDefaultAction(allOptions);
+		const input = new Input({
+			type: InputType.Number,
+			value: options.value === undefined ? "" : String(options.value),
+			placeholder: options.placeholder,
+			width: "100%",
+			liveChange: () => {
+				input.setValueState(ValueState.None);
+			},
+			...sized(options.inputSize),
+		});
+		const pad = new NumberPad({
+			showDecimalSeparator: limits.decimals > 0,
+			showSign: limits.min < 0,
+			width: "100%",
+			...sized(options.inputSize),
+		});
+		const getInput = () => input.getFocusDomRef() as HTMLInputElement | null;
+
+		// the pad is there, the device does not have to bring one of its own
+		input.setProperty("_inputMode", "none");
+		pad.typeInto(getInput);
+
+		return QuickDialog.open(
+			allOptions,
+			[...QuickDialog.createLabel(input, options.label, options.inputSize), input, pad],
+			{
+				accepts: (action) => {
+					const problem =
+						action === defaultAction ? checkNumber(input.getValue(), limits) : "";
+
+					if (problem) {
+						input.setValueStateText(problem);
+						input.setValueState(ValueState.Error);
+						input.focus();
+					}
+
+					return !problem;
+				},
+				result: (action) => ({
+					action: action,
+					value: checkNumber(input.getValue(), limits)
+						? null
+						: parseNumber(input.getValue()),
+				}),
+				setUp: (dialog, choose) => {
+					const accept = () => {
+						choose(defaultAction);
+					};
+
+					dialog.addStyleClass("sizedQuickDialogNumber");
+					dialog.setInitialFocus(input);
+					dialog.attachAfterOpen(() => {
+						getInput()?.select();
+					});
+					input.attachSubmit(accept);
+					pad.attachEnter(accept);
 				},
 			},
 		);
@@ -165,12 +323,15 @@ export default class QuickDialog extends ManagedObject {
 			),
 			width: "100%",
 			showSecondaryValues: true,
-			size: options.selectSize,
+			...sized(options.selectSize),
 		});
 
 		return QuickDialog.open(
 			options,
-			[...QuickDialog.createLabel(options.label), comboBox],
+			[
+				...QuickDialog.createLabel(comboBox, options.label, options.selectSize),
+				comboBox,
+			],
 			{
 				result: (action) => ({
 					selectedKey: comboBox.getSelectedKey(),
@@ -287,14 +448,15 @@ export default class QuickDialog extends ManagedObject {
 	 *
 	 * @param options what all dialogs have in common
 	 * @param content what the dialog shows
-	 * @param handling what a chosen action resolves to, and what the dialog
-	 *   needs besides
+	 * @param handling what a chosen action resolves to, whether the dialog
+	 *   lets it through, and what the dialog needs besides
 	 */
 	private static open<T>(
 		options: IQuickDialogOptions,
 		content: Control[],
 		handling: {
 			result: (action: MessageAction | string) => T;
+			accepts?: (action: MessageAction | string) => boolean;
 			setUp?: (dialog: Dialog, choose: (action: MessageAction | string) => void) => void;
 		},
 	): Promise<T> {
@@ -315,7 +477,7 @@ export default class QuickDialog extends ManagedObject {
 			}).addStyleClass("sapUiContentPadding");
 
 			const choose = (action: MessageAction | string): void => {
-				if (settled) {
+				if (settled || handling.accepts?.(action) === false) {
 					return;
 				}
 				settled = true;
@@ -358,7 +520,7 @@ export default class QuickDialog extends ManagedObject {
 		choose: (action: MessageAction | string) => void,
 	): OverflowToolbar {
 		const actions = options.actions ?? DEFAULT_ACTIONS;
-		const toolbar = new OverflowToolbar({ size: options.buttonSize });
+		const toolbar = new OverflowToolbar(sized(options.buttonSize));
 
 		actions.forEach((action, index) => {
 			toolbar.addContent(
@@ -368,10 +530,10 @@ export default class QuickDialog extends ManagedObject {
 						options.emphasizedAction === action
 							? ButtonType.Emphasized
 							: ButtonType.Default,
-					size: options.buttonSize,
 					press: () => {
 						choose(action);
 					},
+					...sized(options.buttonSize),
 				}),
 			);
 
@@ -384,8 +546,10 @@ export default class QuickDialog extends ManagedObject {
 	}
 
 	/** the label over the field of a dialog, if it has one */
-	private static createLabel(label?: string): Control[] {
-		return label ? [new Text({ text: label })] : [];
+	private static createLabel(field: Control, label?: string, size?: SizeMode): Control[] {
+		return label
+			? [new Label({ text: label, labelFor: field, wrapping: true, ...sized(size) })]
+			: [];
 	}
 
 	/**

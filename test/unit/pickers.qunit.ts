@@ -102,7 +102,7 @@ QUnit.test("a tap opens the list, a row picks the item and closes it", async (as
 	const select = place(new Select({ items: fruits() }));
 	const log = new EventLog().listen(select, "change");
 
-	tap(select.getDomRef() as HTMLElement);
+	tap(select.getDomRef("frame") as HTMLElement);
 	await opened(select);
 
 	assert.deepEqual(texts(select), ["Apple", "Banana", "Cherry"]);
@@ -120,7 +120,7 @@ QUnit.test("picking the item that is selected changes nothing", async (assert) =
 	const select = place(new Select({ items: fruits(), selectedKey: "apple" }));
 	const log = new EventLog().listen(select, "change");
 
-	tap(select.getDomRef() as HTMLElement);
+	tap(select.getDomRef("frame") as HTMLElement);
 	await opened(select);
 	rows(select)[0].firePress();
 	await closed(select);
@@ -131,12 +131,12 @@ QUnit.test("picking the item that is selected changes nothing", async (assert) =
 QUnit.test("Enter and Space open the list too", async (assert) => {
 	const select = place(new Select({ items: fruits() }));
 
-	keydown(select.getDomRef() as HTMLElement, "Enter");
+	keydown(select.getDomRef("frame") as HTMLElement, "Enter");
 	await opened(select);
 	popoverOf(select).close();
 	await closed(select);
 
-	keydown(select.getDomRef() as HTMLElement, " ");
+	keydown(select.getDomRef("frame") as HTMLElement, " ");
 	await opened(select);
 	assert.ok(true, "opened by both keys");
 });
@@ -145,8 +145,8 @@ QUnit.test("a disabled or read-only select stays closed", async (assert) => {
 	const disabled = place(new Select({ items: fruits(), enabled: false }));
 	const readOnly = place(new Select({ items: fruits(), editable: false }));
 
-	tap(disabled.getDomRef() as HTMLElement);
-	tap(readOnly.getDomRef() as HTMLElement);
+	tap(disabled.getDomRef("frame") as HTMLElement);
+	tap(readOnly.getDomRef("frame") as HTMLElement);
 	await new Promise((resolve) => setTimeout(resolve, 300));
 
 	assert.notOk(popoverOf(disabled)?.isOpen());
@@ -156,18 +156,18 @@ QUnit.test("a disabled or read-only select stays closed", async (assert) => {
 
 QUnit.test("the field says whether the list is open, also after a rendering", async (assert) => {
 	const select = place(new Select({ items: fruits() }));
-	const expanded = () => select.getDomRef()?.getAttribute("aria-expanded");
+	const expanded = () => select.getFocusDomRef()?.getAttribute("aria-expanded");
 
 	assert.strictEqual(expanded(), "false");
 
-	tap(select.getDomRef() as HTMLElement);
+	tap(select.getDomRef("frame") as HTMLElement);
 	await opened(select);
 	assert.strictEqual(expanded(), "true");
 
 	select.setWidth("20rem");
 	render();
 	assert.strictEqual(expanded(), "true", "a rendering while it is open keeps it");
-	assert.ok(select.getDomRef()?.classList.contains("sizedSelectExpanded"));
+	assert.ok(select.getDomRef("frame")?.classList.contains("sizedSelectExpanded"));
 
 	popoverOf(select).close();
 	await closed(select);
@@ -179,7 +179,7 @@ QUnit.test("an item that is not enabled cannot be picked", async (assert) => {
 	items[1].setEnabled(false);
 	const select = place(new Select({ items: items }));
 
-	tap(select.getDomRef() as HTMLElement);
+	tap(select.getDomRef("frame") as HTMLElement);
 	await opened(select);
 
 	assert.deepEqual(
@@ -192,7 +192,7 @@ QUnit.test("on a phone the list brings a bar with a title and a way back, made a
 	await onPhone(async () => {
 		const select = place(new Select({ items: fruits() }));
 
-		tap(select.getDomRef() as HTMLElement);
+		tap(select.getDomRef("frame") as HTMLElement);
 		await opened(select);
 
 		const header = popoverOf(select).getCustomHeader() as Toolbar;
@@ -205,7 +205,7 @@ QUnit.test("on a phone the list brings a bar with a title and a way back, made a
 
 		setLanguage("de");
 		select.setPickerTitle("");
-		tap(select.getDomRef() as HTMLElement);
+		tap(select.getDomRef("frame") as HTMLElement);
 		await opened(select);
 
 		assert.ok(header.isDestroyed(), "the bar of the last opening is gone");
@@ -334,19 +334,19 @@ QUnit.test("the arrow opens and closes the whole list", async (assert) => {
 	tap(arrow);
 	await opened(comboBox);
 	assert.deepEqual(texts(comboBox), ["Apple", "Banana", "Cherry"]);
-	assert.strictEqual(comboBox.getDomRef()?.getAttribute("aria-expanded"), "true");
+	assert.strictEqual(field(comboBox).getAttribute("aria-expanded"), "true");
 
 	comboBox.setValueState(ValueState.Error);
 	render();
 	assert.strictEqual(
-		comboBox.getDomRef()?.getAttribute("aria-expanded"),
+		field(comboBox).getAttribute("aria-expanded"),
 		"true",
 		"a rendering while it is open keeps the state",
 	);
 
 	tap(arrow);
 	await closed(comboBox);
-	assert.strictEqual(comboBox.getDomRef()?.getAttribute("aria-expanded"), "false");
+	assert.strictEqual(field(comboBox).getAttribute("aria-expanded"), "false");
 });
 
 QUnit.test("a tap into the text leaves the list closed", async (assert) => {

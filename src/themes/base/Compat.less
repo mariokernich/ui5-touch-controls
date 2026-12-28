@@ -2,7 +2,12 @@
    Theme parameters that the older UI5 versions this library supports do not
    define yet.
 
-   Everywhere else a missing parameter is handled at the usage site, with
+   A parameter every release has is written as @parameter and never as
+   var(--parameter): up to UI5 1.124 the themes have no custom properties, and
+   a declaration with a missing one is dropped as a whole - a field had no
+   border there, and nothing showed the focus.
+
+   Elsewhere a missing parameter is handled at the usage site, with
    var(--parameter, fallback): the theme wins when it has the parameter and the
    compiled fallback steps in when it does not. That does not work for a
    parameter a LESS guard asks about, because a guard is evaluated while the
@@ -11,7 +16,7 @@
    1.130 do here.
 
    Nor does it work where the value of the theme has to win on every release
-   that has the parameter: up to UI5 1.120 the themes do not put their
+   that has the parameter: up to UI5 1.124 the themes do not put their
    parameters into library.css as custom properties, so var() would always
    fall back there.
 
@@ -27,7 +32,27 @@
 
 /* Introduced with UI5 1.108: the underline of a link, at rest, under the mouse
    and while pressed. UI5 1.102 does not have them yet; the values are those of
-   the base theme, the way a link looked before - see Link.less. */
+   the base theme, the way a link looked before - see Link.less. The high
+   contrast themes underline every link, which they set for themselves. */
 @sapLink_TextDecoration: none;
 @sapLink_Hover_TextDecoration: underline;
 @sapLink_Active_TextDecoration: underline;
+
+/* Introduced with UI5 1.108 as well: the shadow of a field, at rest, under the
+   mouse and in a value state. The themes of UI5 1.102 draw none. */
+@sapField_Shadow: none;
+@sapField_Hover_Shadow: none;
+@sapField_InvalidShadow: none;
+@sapField_WarningShadow: none;
+@sapField_SuccessShadow: none;
+@sapField_InformationShadow: none;
+
+/* Not in every release before UI5 1.140: the line around a read-only check
+   box, radio button and text area. Horizon has always drawn it dashed, and
+   sets that before its own theme, see sap_horizon. */
+@sapField_Selector_ReadOnly_BorderStyle: solid;
+
+/* Not in every release before UI5 1.140 either: the font of a button. Without
+   it that is the font of the theme, and the bold one in Horizon - which sets
+   it before its own theme, see sap_horizon. */
+@sapButton_FontFamily: @sapFontFamily;

@@ -4,8 +4,10 @@ import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import RadioButton from "./RadioButton";
+import { renderStateText, renderValueState } from "./field";
 import { renderLabels } from "./labels";
-import { ISized, SizeMode } from "./library";
+import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * A simplified variant of <code>sap.m.RadioButtonGroup</code> for touch
@@ -19,9 +21,9 @@ import { ISized, SizeMode } from "./library";
  * Compared to <code>sap.m.RadioButtonGroup</code> the following
  * simplifications apply:
  * <ul>
- * <li><code>selectedButton</code>, <code>valueStateText</code> and
- * <code>textDirection</code> are not supported - the selection is addressed
- * through <code>selectedIndex</code></li>
+ * <li><code>selectedButton</code> and <code>textDirection</code> are not
+ * supported - the selection is addressed through
+ * <code>selectedIndex</code></li>
  * <li>the buttons are laid out with a CSS grid, so a column keeps its width
  * even when a button in another row is longer</li>
  * </ul>
@@ -60,6 +62,11 @@ export default class RadioButtonGroup extends Control implements ISized {
 				group: "Appearance",
 				defaultValue: ValueState.None,
 			},
+			/**
+			 * The text below the buttons that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the choice.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
 			/**
 			 * Width of the group.
 			 */
@@ -123,6 +130,14 @@ export default class RadioButtonGroup extends Control implements ISized {
 	}
 
 	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
 	 * Returns the selected button, or <code>null</code> when the index points
 	 * nowhere.
 	 */
@@ -178,17 +193,20 @@ export default class RadioButtonGroup extends Control implements ISized {
 
 			rm.openStart("div", control);
 			rm.class("sizedRadioButtonGroup");
+			rm.class(sizeClass(control.getSize()));
 			rm.style("grid-template-columns", `repeat(${columns}, auto)`);
 			if (control.getWidth()) {
 				rm.style("width", control.getWidth());
 			}
 			rm.attr("role", "radiogroup");
 			renderLabels(rm, control);
+			renderValueState(rm, control);
 			rm.openEnd();
 
 			control.getButtons().forEach((button) => {
 				rm.renderControl(button);
 			});
+			renderStateText(rm, control);
 
 			rm.close("div");
 		},

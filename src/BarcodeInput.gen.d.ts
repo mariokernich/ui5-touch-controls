@@ -2,6 +2,7 @@ import Event from "sap/ui/base/Event";
 import { ValueState } from "sap/ui/core/library";
 import { CSSSize } from "sap/ui/core/library";
 import { SizeMode } from "ui5/touch/controls/library";
+import KeyboardBase from "ui5/touch/controls/KeyboardBase";
 import Control from "sap/ui/core/Control";
 import { PropertyBindingInfo } from "sap/ui/base/ManagedObject";
 import { $ControlSettings } from "sap/ui/core/Control";
@@ -71,6 +72,12 @@ declare module "./BarcodeInput" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the field.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -79,6 +86,40 @@ declare module "./BarcodeInput" {
          * Touch size of the field.
          */
         size?: SizeMode | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+         */
+        showKeyboard?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * Whether the device brings up its own on-screen keyboard while the
+        field has the focus. Where codes are only ever scanned, that
+        keyboard takes half of the screen for nothing. Keys, the ones of
+        the scanner included, are taken either way.
+         */
+        showDeviceKeyboard?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key hands the code over like the
+                     * one of a real keyboard, with a <code>change</code>.
+         */
+        keyboard?: KeyboardBase;
 
         /**
          * What names the control for a screen reader, see
@@ -241,6 +282,20 @@ declare module "./BarcodeInput" {
          */
         setValueState(valueState: ValueState): this;
 
+        // property: valueStateText
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        setValueStateText(valueStateText: string): this;
+
         // property: width
 
         /**
@@ -264,6 +319,93 @@ declare module "./BarcodeInput" {
          * Touch size of the field.
          */
         setSize(size: SizeMode): this;
+
+        // property: showKeyboard
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+         */
+        getShowKeyboard(): boolean;
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+         */
+        setShowKeyboard(showKeyboard: boolean): this;
+
+        // property: showDeviceKeyboard
+
+        /**
+         * Whether the device brings up its own on-screen keyboard while the
+        field has the focus. Where codes are only ever scanned, that
+        keyboard takes half of the screen for nothing. Keys, the ones of
+        the scanner included, are taken either way.
+         */
+        getShowDeviceKeyboard(): boolean;
+
+        /**
+         * Whether the device brings up its own on-screen keyboard while the
+        field has the focus. Where codes are only ever scanned, that
+        keyboard takes half of the screen for nothing. Keys, the ones of
+        the scanner included, are taken either way.
+         */
+        setShowDeviceKeyboard(showDeviceKeyboard: boolean): this;
+
+        // aggregation: keyboard
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key hands the code over like the
+                     * one of a real keyboard, with a <code>change</code>.
+         */
+        getKeyboard(): KeyboardBase;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key hands the code over like the
+                     * one of a real keyboard, with a <code>change</code>.
+         */
+        setKeyboard(keyboard: KeyboardBase): this;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key hands the code over like the
+                     * one of a real keyboard, with a <code>change</code>.
+         */
+        destroyKeyboard(): this;
 
         // association: ariaLabelledBy
 

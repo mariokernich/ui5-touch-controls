@@ -1,7 +1,9 @@
+import type Popover from "sap/m/Popover";
 import type ResponsivePopover from "sap/m/ResponsivePopover";
 import Device from "sap/ui/Device";
 import Text from "sap/m/Text";
 import VBox from "sap/m/VBox";
+import { PlacementType } from "sap/m/library";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import type Item from "sap/ui/core/Item";
@@ -11,11 +13,25 @@ import { getText } from "./i18n";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import type Button from "./Button";
+import FieldKeyboard from "./FieldKeyboard";
 import Input from "./Input";
 import Toolbar from "./Toolbar";
+import {
+	closeField,
+	openField,
+	renderExpandable,
+	renderValueState,
+	showExpanded,
+} from "./field";
 import { renderLabels } from "./labels";
-import { ISized, SizeMode, sizeClass } from "./library";
-import { createPickerList, createPickerPopover, setPickerHeader } from "./picker";
+import { ISized, SizeMode } from "./library";
+import {
+	createPickerList,
+	createPickerPopover,
+	limitHeight,
+	setPickerHeader,
+} from "./picker";
+import { getEffectiveSize } from "./size";
 
 /**
  * A simplified variant of <code>sap.m.ComboBox</code> for touch devices.
@@ -37,7 +53,7 @@ import { createPickerList, createPickerPopover, setPickerHeader } from "./picker
  * <ul>
  * <li><code>filterSecondaryValues</code>,
  * <code>showClearIcon</code>, <code>maxWidth</code>, <code>name</code>,
- * <code>valueStateText</code>, <code>textAlign</code>,
+ * <code>textAlign</code>,
  * <code>textDirection</code> and <code>required</code> are not supported</li>
  * <li>the filter always matches anywhere in the text, not only at the
  * beginning, and it is case insensitive</li>
@@ -55,8 +71,10 @@ export default class ComboBox extends Control implements ISized {
 	private expanded = false;
 	// Written by init and by setValue, which the constructor of the base class
 	// calls - that is, before the field declarations of this class are
-	// applied. Declared, it is a type and nothing else, so nothing is written
-	// over what was put there.
+	// applied. Declared, they are types and nothing else, so nothing is
+	// written over what was put there.
+	/** the popover with the on-screen keyboard, and what goes with it */
+	private declare keyboardSupport: FieldKeyboard;
 	/** the value the last change event was fired for, see commitChange */
 	private declare lastChangeValue: string;
 
@@ -95,6 +113,11 @@ export default class ComboBox extends Control implements ISized {
 				group: "Appearance",
 				defaultValue: ValueState.None,
 			},
+			/**
+			 * The text below the field that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the value.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
 			/**
 			 * Width of the field.
 			 */
@@ -137,6 +160,23 @@ export default class ComboBox extends Control implements ISized {
 				group: "Appearance",
 				defaultValue: SizeMode.M,
 			},
+			/**
+			 * Indicates whether the keyboard in the
+			 * {@link #getKeyboard keyboard} aggregation is shown in
+			 * a popover below the field while the field has the focus.
+			 *
+			 * Without a keyboard in that aggregation the property has no effect.
+			 * With one, the device does not bring up its own keyboard.
+			 *
+			 * On a phone it has no effect either: the list takes the whole screen
+			 * there and brings a field of its own, which is typed into with the
+			 * keyboard of the device.
+			 */
+			showKeyboard: {
+				type: "boolean",
+				group: "Behavior",
+				defaultValue: false,
+			},
 		},
 		aggregations: {
 			/**
@@ -147,6 +187,33 @@ export default class ComboBox extends Control implements ISized {
 				multiple: true,
 				singularName: "item",
 				bindable: "bindable",
+			},
+			/**
+			 * The on-screen keyboard shown while the field has the focus, if
+			 * {@link #getShowKeyboard showKeyboard} is set.
+			 *
+			 * The keyboard types into this field, where the caret is or in place
+			 * of what is selected. While it is open the list
+			 * keeps clear of it. Its Enter key closes the list and fires
+			 * <code>change</code>.
+			 */
+			keyboard: {
+				type: "ui5.touch.controls.KeyboardBase",
+				multiple: false,
+				// the keyboard is rendered inside the popover, but stays
+				// reachable through getKeyboard()
+				forwarding: {
+					getter: "getKeyboardPopover",
+					aggregation: "content",
+				},
+			},
+			/**
+			 * The popover carrying the keyboard.
+			 */
+			_keyboardPopover: {
+				type: "sap.m.Popover",
+				multiple: false,
+				visibility: "hidden",
 			},
 			/**
 			 * The popover carrying the list.
@@ -217,6 +284,49 @@ export default class ComboBox extends Control implements ISized {
 
 	init(): void {
 		this.lastChangeValue = "";
+		this.keyboardSupport = new FieldKeyboard(this, {
+			getInput: () => this.getInnerInput(),
+			enter: () => {
+				this.onsapenter();
+			},
+			// the list covers the field there, the keyboard along with it
+			isUsable: () => !Device.system.phone,
+		});
+	}
+
+	/**
+	 * The size of the field: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
+	 * The forwarding target of the <code>keyboard</code> aggregation, see
+	 * {@link FieldKeyboard#getPopover}.
+	 */
+	private getKeyboardPopover(): Popover {
+		return this.keyboardSupport.getPopover();
+	}
+
+	/**
+	 * The popover of the keyboard puts the focus back into the field when it
+	 * closes. When it closes because the focus has just left the field, the
+	 * field declines - the focus stays wherever the user put it, see
+	 * {@link FieldKeyboard#closeForFocusLoss}.
+	 */
+	applyFocusInfo(focusInfo: { preventScroll?: boolean }): this {
+		if (this.keyboardSupport.isClosingForFocusLoss()) {
+			return this;
+		}
+
+		return super.applyFocusInfo(focusInfo);
+	}
+
+	/** what the field opens is placed at its frame, not at the text below it */
+	getPopupAnchorDomRef(): Element | null {
+		return this.getDomRef("frame");
 	}
 
 	/**
@@ -295,6 +405,7 @@ export default class ComboBox extends Control implements ISized {
 		if (this.getSelectedKey() && !this.getValue()) {
 			this.applySelectedKey(this.getSelectedKey());
 		}
+		this.keyboardSupport.update();
 	}
 
 	private getInnerInput(): HTMLInputElement | null {
@@ -355,6 +466,30 @@ export default class ComboBox extends Control implements ISized {
 			} else {
 				this.openPicker(true);
 			}
+		} else if (target === this.getInnerInput()) {
+			this.keyboardSupport.open();
+		}
+	}
+
+	onfocusin(): void {
+		// opening the list puts the focus into the field, and whoever did that
+		// with the arrow is about to pick, not to type
+		if (!this.expanded) {
+			this.keyboardSupport.handleFocusIn();
+		}
+	}
+
+	onfocusout(event: FocusEvent): void {
+		const list = this.getAggregation("_popover") as ResponsivePopover | null;
+
+		// the focus is on the row that is being tapped, and comes back
+		if (list?.getDomRef()?.contains(event.relatedTarget as Node | null)) {
+			return;
+		}
+		// what was typed on the on-screen keyboard alone is no change to the
+		// browser, so it is reported from here
+		if (this.keyboardSupport.handleFocusOut(event, this.expanded ? list : null)) {
+			this.commitChange();
 		}
 	}
 
@@ -413,7 +548,7 @@ export default class ComboBox extends Control implements ISized {
 	}
 
 	private openPicker(showAll = false): void {
-		const dom = this.getDomRef() as HTMLElement | null;
+		const dom = this.getDomRef("frame") as HTMLElement | null;
 
 		if (!dom || !this.isInteractive()) {
 			return;
@@ -421,7 +556,13 @@ export default class ComboBox extends Control implements ISized {
 
 		const popover = this.getPopover();
 
-		this.renderList(showAll);
+		// the list is on the side of the field the keyboard is not on, and not
+		// higher than the room that is left there
+		const room = this.keyboardSupport.getFreeRoom(dom);
+		if (!this.expanded) {
+			popover.setPlacement(room?.placement ?? PlacementType.VerticalPreferredBottom);
+		}
+		this.renderList(showAll, room?.height);
 		// on a phone the picker is a dialog of its own and takes the screen
 		if (!Device.system.phone) {
 			popover.setContentWidth(`${dom.offsetWidth}px`);
@@ -448,16 +589,24 @@ export default class ComboBox extends Control implements ISized {
 
 		this.setExpanded(true);
 		popover.openBy(this);
+		this.keyboardSupport.stayOpenWith(popover);
 	}
 
 	/**
 	 * Puts the items matching the current value into the popover.
+	 *
+	 * @param maxHeight how high the list may get, in pixels
 	 */
-	private renderList(showAll: boolean): void {
+	private renderList(showAll: boolean, maxHeight?: number): void {
 		const popover = this.getPopover();
+		const list = this.createList(this.getFilteredItems(showAll));
+
+		if (maxHeight !== undefined) {
+			limitHeight(list, maxHeight);
+		}
 
 		popover.destroyContent();
-		popover.addContent(this.createList(this.getFilteredItems(showAll)));
+		popover.addContent(list);
 	}
 
 	/**
@@ -569,7 +718,9 @@ export default class ComboBox extends Control implements ISized {
 		// on a phone the focus would bring up the keyboard of the device over
 		// the list the user has just picked from
 		if (!Device.system.phone) {
-			this.getInnerInput()?.focus();
+			this.keyboardSupport.focusQuietly(() => {
+				this.getInnerInput()?.focus();
+			});
 		}
 	}
 
@@ -605,50 +756,33 @@ export default class ComboBox extends Control implements ISized {
 	 */
 	private setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
-
-		const dom = this.getDomRef();
-		dom?.setAttribute("aria-expanded", `${expanded}`);
-		dom?.classList.toggle("sizedComboBoxExpanded", expanded);
+		showExpanded(this, "sizedComboBox", expanded, `${this.getId()}-popover`);
 	}
 
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: ComboBox) {
-			const enabled = control.getEnabled();
 			const editable = control.getEditable();
-			const interactive = enabled && editable;
-			const valueState = control.getValueState();
 
-			rm.openStart("div", control);
-			rm.class("sizedComboBox");
-			rm.class(sizeClass(control.getSize()));
-
-			if (!enabled) {
-				rm.class("sizedComboBoxDisabled");
-			} else if (!editable) {
-				rm.class("sizedComboBoxReadonly");
-			}
-			if (valueState !== ValueState.None && interactive) {
-				rm.class("sizedComboBoxState");
-				rm.class(`sizedComboBox${valueState}`);
-			}
-			if (control.expanded) {
-				rm.class("sizedComboBoxExpanded");
-			}
-
-			if (control.getWidth()) {
-				rm.style("width", control.getWidth());
-			}
-
-			rm.attr("role", "combobox");
-			rm.attr("aria-haspopup", "listbox");
-			rm.attr("aria-expanded", `${control.expanded}`);
+			openField(rm, control, "sizedComboBox", control.expanded);
 			rm.openEnd();
 
 			rm.voidStart("input", control.getId() + "-inner");
 			rm.class("sizedComboBoxInner");
+			renderExpandable(
+				rm,
+				"listbox",
+				control.expanded,
+				`${control.getId()}-popover`,
+			);
 			renderLabels(rm, control);
+			renderValueState(rm, control);
 			rm.attr("type", "text");
+			if (control.keyboardSupport.canShow()) {
+				// the keyboard of the field is on the screen, the one of the
+				// device would cover it
+				rm.attr("inputmode", "none");
+			}
 			rm.attr("autocomplete", "off");
 			// always written, an empty one included: patching an input puts
 			// the value attribute into what the field shows
@@ -656,7 +790,7 @@ export default class ComboBox extends Control implements ISized {
 			if (control.getPlaceholder()) {
 				rm.attr("placeholder", control.getPlaceholder());
 			}
-			if (!enabled) {
+			if (!control.getEnabled()) {
 				rm.attr("disabled", "disabled");
 			} else if (!editable) {
 				rm.attr("readonly", "readonly");
@@ -670,7 +804,7 @@ export default class ComboBox extends Control implements ISized {
 				rm.close("span");
 			}
 
-			rm.close("div");
+			closeField(rm, control);
 		},
 	};
 }

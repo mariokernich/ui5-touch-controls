@@ -1,3 +1,4 @@
+import MobileLink from "sap/m/Link";
 import Link from "ui5/touch/controls/Link";
 import Text from "ui5/touch/controls/Text";
 import { SizeMode } from "ui5/touch/controls/library";
@@ -61,6 +62,26 @@ QUnit.test("Enter presses it, with an href as well as without one", (assert) => 
 
 	assert.strictEqual(plainLog.count("press"), 1);
 	assert.strictEqual(hrefLog.count("press"), 1);
+});
+
+QUnit.test("looks like the original, whatever it is", (assert) => {
+	const variants = {
+		plain: {},
+		subtle: { subtle: true },
+		emphasized: { emphasized: true },
+		disabled: { enabled: false },
+	};
+	const look = (element: Element | null) => {
+		const { color, opacity, textDecorationLine } = getComputedStyle(element as Element);
+		return { color, opacity, textDecorationLine };
+	};
+
+	for (const [name, settings] of Object.entries(variants)) {
+		const own = place(new Link({ text: "Terms", ...settings }));
+		const original = place(new MobileLink({ text: "Terms", ...settings }));
+
+		assert.deepEqual(look(own.getDomRef()), look(original.getDomRef()), name);
+	}
 });
 
 QUnit.module("Text", {

@@ -1,0 +1,50 @@
+/* ============================================ */
+/* HoldButton: a button that fills up while it is held */
+/* ============================================ */
+
+/* what fills the button is the color of its text, so it goes with every type
+   of button and every theme */
+.sizedHoldButton {
+	position: relative;
+	overflow: hidden;
+}
+
+.sizedHoldButton::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background-color: currentColor;
+	opacity: 0.2;
+	transform: scaleX(0);
+	transform-origin: left;
+	transition: transform 0.15s ease-out;
+	pointer-events: none;
+}
+
+.sizedHoldButtonFilling::before {
+	transform: scaleX(1);
+	transition: transform var(--sized-hold-time) linear;
+}
+
+/* the text stays above what fills the button */
+.sizedHoldButton > .sizedButtonInner {
+	position: relative;
+}
+
+/* who does not want anything to move sees the button light up instead */
+@media (prefers-reduced-motion: reduce) {
+	.sizedHoldButton::before {
+		transform: none;
+		opacity: 0;
+		transition: opacity 0.15s ease-out;
+	}
+
+	.sizedHoldButtonFilling::before {
+		transform: none;
+		opacity: 0.2;
+		transition: opacity var(--sized-hold-time) linear;
+	}
+}

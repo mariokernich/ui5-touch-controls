@@ -1,3 +1,13 @@
 @import "../base/library.source.less";
+/* what the older releases do not have as a parameter yet - see Compat.less */
+@sapLink_TextDecoration: underline;
+
 @import "/resources/sap/ui/core/themes/sap_horizon_hcw/base.less";
 @import "/resources/sap/ui/core/themes/sap_horizon_hcw/global.less";
+
+/* what high contrast needs beside its colors */
+@import "../base/HighContrast.less";
+
+/* a subtle link has the color of the text around it here, so it is underlined
+   to be told from it - see Link.less */
+@touchLinkSubtleTextDecoration: underline;

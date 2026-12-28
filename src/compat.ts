@@ -27,7 +27,12 @@ interface LibApi {
 	getResourceBundleFor(name: string): ResourceBundle | undefined;
 }
 
-/** the parts of the Core of UI5 1.102 that stand in for the two above */
+/** the parts of sap/ui/core/ElementRegistry the library uses */
+interface RegistryApi {
+	forEach(callback: (element: Element) => void): void;
+}
+
+/** the parts of the Core of UI5 1.102 that stand in for the first two */
 interface LegacyCore {
 	getConfiguration(): { getLanguage(): string };
 	attachLocalizationChanged(listener: () => void): void;
@@ -89,6 +94,27 @@ export function getElementById(id: string): Element | undefined {
 	return typeof (Element as { getElementById?: unknown }).getElementById === "function"
 		? Element.getElementById(id)
 		: legacyCore.byId(id);
+}
+
+/** the element a DOM element belongs to - Element itself finds it from 1.106 on */
+export function closestElement(dom: HTMLElement): Element | undefined {
+	if (typeof (Element as { closestTo?: unknown }).closestTo === "function") {
+		return Element.closestTo(dom);
+	}
+
+	const id = dom.closest("[data-sap-ui]")?.getAttribute("data-sap-ui");
+
+	return id ? getElementById(id) : undefined;
+}
+
+/** calls back for every element there is */
+export function forEachElement(callback: (element: Element) => void): void {
+	const registry =
+		// a module of its own from UI5 1.120 on, a member of Element before
+		loaded<RegistryApi>("sap/ui/core/ElementRegistry") ??
+		(Element as unknown as { registry: RegistryApi }).registry;
+
+	registry.forEach(callback);
 }
 
 /**

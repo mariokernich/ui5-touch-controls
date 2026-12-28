@@ -1,0 +1,10 @@
+/* a sap.m.Label, only bigger */
+.sapMLabel.sizedLabel {
+	font-size: var(--sized-font-size);
+}
+
+/* the asterisk of a required field and the colon grow with the text */
+.sapMLabel.sizedLabel .sapMLabelColonAndRequired::before,
+.sapMLabel.sizedLabel .sapMLabelColonAndRequired::after {
+	font-size: inherit;
+}

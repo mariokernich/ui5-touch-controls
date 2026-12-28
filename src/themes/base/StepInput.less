@@ -2,19 +2,37 @@
 /* StepInput control                       */
 /* ============================================ */
 
+/* the buttons with the field between them, and below the row the text of the
+   value state */
 .touchStepInput {
 	display: inline-flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	vertical-align: middle;
+	max-width: 100%;
+
+	/* the row brings the space of its buttons and its field along */
+	> .sizedStateText {
+		padding-top: 0;
+	}
+}
+
+.touchStepInputRow {
+	display: flex;
 	align-items: center;
 	gap: 0.25rem;
-	vertical-align: middle;
 
 	/* the two buttons are square, the field between them is as wide as the
-	   digits of a step usually need - both from the size ladder */
+	   digits of a step usually need - both from the size ladder. A step input
+	   with a width gives what is left to the field. */
 	.sizedButton {
+		flex: none;
 		width: var(--sized-height);
 	}
 
 	.sizedInput {
+		flex: 1 1 auto;
+		min-width: 0;
 		width: var(--sized-step-field-width);
 
 		.sizedInputInner {

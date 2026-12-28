@@ -37,13 +37,20 @@
 }
 
 .sizedLink:focus-visible {
-	outline: 1px dotted @sapContent_FocusColor;
+	outline: @sapContent_FocusWidth @sapContent_FocusStyle @sapContent_FocusColor;
 	outline-offset: 1px;
 }
+
+/* the Horizon themes set this to underline */
+@touchLinkSubtleTextDecoration: @sapLink_TextDecoration;
 
 .sizedLinkSubtle,
 .sizedLinkSubtle:visited {
 	color: @sapLink_SubtleColor;
+}
+
+.sizedLinkSubtle:not(:hover):not(:active):not(.sizedLinkDisabled) {
+	text-decoration: @touchLinkSubtleTextDecoration;
 }
 
 /* the bold font family rather than font-weight, exactly like sap.m.Link -
@@ -56,9 +63,10 @@
 .sizedLinkDisabled,
 .sizedLinkDisabled:hover,
 .sizedLinkDisabled:visited {
-	color: @sapContent_DisabledTextColor;
+	/* the color of the link, only paler, as with every disabled control */
+	color: @sapLinkColor;
 	opacity: @sapContent_DisabledOpacity;
-	text-decoration: none;
+	text-decoration: @sapLink_TextDecoration;
 	cursor: default;
 	pointer-events: none;
 }

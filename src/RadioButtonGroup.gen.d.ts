@@ -41,6 +41,12 @@ declare module "./RadioButtonGroup" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the buttons that explains the
+        <code>valueState</code>, e.g. what is wrong with the choice.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the group.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -130,6 +136,20 @@ declare module "./RadioButtonGroup" {
          * Visualizes the validation state of all buttons.
          */
         setValueState(valueState: ValueState): this;
+
+        // property: valueStateText
+
+        /**
+         * The text below the buttons that explains the
+        <code>valueState</code>, e.g. what is wrong with the choice.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the buttons that explains the
+        <code>valueState</code>, e.g. what is wrong with the choice.
+         */
+        setValueStateText(valueStateText: string): this;
 
         // property: width
 

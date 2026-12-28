@@ -2,6 +2,7 @@ import Event from "sap/ui/base/Event";
 import { ValueState } from "sap/ui/core/library";
 import { CSSSize } from "sap/ui/core/library";
 import { SizeMode } from "ui5/touch/controls/library";
+import KeyboardBase from "ui5/touch/controls/KeyboardBase";
 import Control from "sap/ui/core/Control";
 import { PropertyBindingInfo } from "sap/ui/base/ManagedObject";
 import { $ControlSettings } from "sap/ui/core/Control";
@@ -69,6 +70,12 @@ declare module "./DatePicker" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the field.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -77,6 +84,33 @@ declare module "./DatePicker" {
          * Touch size of the field and of the days in the calendar.
          */
         size?: SizeMode | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+         */
+        showKeyboard?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key takes over what was typed and
+                     * fires <code>change</code>. It gives way to the calendar while
+                     * that is open.
+         */
+        keyboard?: KeyboardBase;
 
         /**
          * What names the control for a screen reader, see
@@ -225,6 +259,20 @@ declare module "./DatePicker" {
          */
         setValueState(valueState: ValueState): this;
 
+        // property: valueStateText
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        setValueStateText(valueStateText: string): this;
+
         // property: width
 
         /**
@@ -248,6 +296,78 @@ declare module "./DatePicker" {
          * Touch size of the field and of the days in the calendar.
          */
         setSize(size: SizeMode): this;
+
+        // property: showKeyboard
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+         */
+        getShowKeyboard(): boolean;
+
+        /**
+         * /**
+                     * Indicates whether the keyboard in the
+                     *
+        {@link #getKeyboard keyboard}
+         aggregation is shown in
+                     * a popover below the field while the field has the focus.
+                     *
+                     * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
+         */
+        setShowKeyboard(showKeyboard: boolean): this;
+
+        // aggregation: keyboard
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key takes over what was typed and
+                     * fires <code>change</code>. It gives way to the calendar while
+                     * that is open.
+         */
+        getKeyboard(): KeyboardBase;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key takes over what was typed and
+                     * fires <code>change</code>. It gives way to the calendar while
+                     * that is open.
+         */
+        setKeyboard(keyboard: KeyboardBase): this;
+
+        /**
+         * /**
+                     * The on-screen keyboard shown while the field has the focus, if
+                     *
+        {@link #getShowKeyboard showKeyboard}
+         is set.
+                     *
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Its Enter key takes over what was typed and
+                     * fires <code>change</code>. It gives way to the calendar while
+                     * that is open.
+         */
+        destroyKeyboard(): this;
 
         // association: ariaLabelledBy
 

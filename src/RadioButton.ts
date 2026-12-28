@@ -5,6 +5,7 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * The event UI5 hands to the event handlers, narrowed to what is used here.
@@ -146,6 +147,14 @@ export default class RadioButton extends Control implements ISized {
 		RadioButton.instances.add(this);
 	}
 
+	/**
+	 * The size of the control: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
 	exit(): void {
 		RadioButton.instances.delete(this);
 	}
@@ -251,10 +260,10 @@ export default class RadioButton extends Control implements ISized {
 			rm.attr("role", "radio");
 			rm.attr("aria-checked", `${selected}`);
 			renderLabels(rm, control, text ? control.getId() + "-label" : undefined);
-			if (!enabled) {
+			// a radio button has no read-only state for a screen reader, so one
+			// that cannot be changed is told as disabled - as in sap.m
+			if (!interactive || !editable) {
 				rm.attr("aria-disabled", "true");
-			} else if (!editable) {
-				rm.attr("aria-readonly", "true");
 			}
 			rm.attr("tabindex", interactive ? "0" : "-1");
 			rm.openEnd();

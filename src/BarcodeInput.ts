@@ -1,10 +1,15 @@
+import type Popover from "sap/m/Popover";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
+import FieldKeyboard from "./FieldKeyboard";
+import ScanDetector, { cutFrame, ScanKey } from "./ScanDetector";
+import { closeField, openField, renderValueState } from "./field";
 import { renderLabels } from "./labels";
-import { ISized, SizeMode, sizeClass } from "./library";
+import { ISized, SizeMode } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * An input field that tells a barcode scanner from a person typing.
@@ -24,17 +29,20 @@ import { ISized, SizeMode, sizeClass } from "./library";
  * <code>suffix</code> take care of scanners that frame the code with extra
  * characters.
  *
+ * A scan only arrives here while the field has the focus. To take scans
+ * whatever is focused, use {@link ui5.touch.controls.ScanListener}.
+ *
  * @namespace ui5.touch.controls
  */
 export default class BarcodeInput extends Control implements ISized {
-	/** time stamp of the previous key, in milliseconds */
-	private lastKeyTime = 0;
-	/** number of characters of the current burst */
-	private burstLength = 0;
+	/** tells a scan from what a person types */
+	private readonly detector = new ScanDetector();
 	// Written by init and by setValue, which the constructor of the base class
 	// calls - that is, before the field declarations of this class are
-	// applied. Declared, it is a type and nothing else, so nothing is written
-	// over what was put there.
+	// applied. Declared, they are types and nothing else, so nothing is
+	// written over what was put there.
+	/** the popover with the on-screen keyboard, and what goes with it */
+	private declare keyboardSupport: FieldKeyboard;
 	/** the value the last change event was fired for, see commitChange */
 	private declare lastChangeValue: string;
 
@@ -93,6 +101,11 @@ export default class BarcodeInput extends Control implements ISized {
 				defaultValue: ValueState.None,
 			},
 			/**
+			 * The text below the field that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the value.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
+			/**
 			 * Width of the field.
 			 */
 			width: {
@@ -107,6 +120,58 @@ export default class BarcodeInput extends Control implements ISized {
 				type: "ui5.touch.controls.SizeMode",
 				group: "Appearance",
 				defaultValue: SizeMode.M,
+			},
+			/**
+			 * Indicates whether the keyboard in the
+			 * {@link #getKeyboard keyboard} aggregation is shown in
+			 * a popover below the field while the field has the focus.
+			 *
+			 * Without a keyboard in that aggregation the property has no effect.
+			 * With one, the device does not bring up its own keyboard.
+			 */
+			showKeyboard: {
+				type: "boolean",
+				group: "Behavior",
+				defaultValue: false,
+			},
+			/**
+			 * Whether the device brings up its own on-screen keyboard while the
+			 * field has the focus. Where codes are only ever scanned, that
+			 * keyboard takes half of the screen for nothing. Keys, the ones of
+			 * the scanner included, are taken either way.
+			 */
+			showDeviceKeyboard: {
+				type: "boolean",
+				group: "Behavior",
+				defaultValue: true,
+			},
+		},
+		aggregations: {
+			/**
+			 * The on-screen keyboard shown while the field has the focus, if
+			 * {@link #getShowKeyboard showKeyboard} is set.
+			 *
+			 * The keyboard types into this field, where the caret is or in place
+			 * of what is selected. Its Enter key hands the code over like the
+			 * one of a real keyboard, with a <code>change</code>.
+			 */
+			keyboard: {
+				type: "ui5.touch.controls.KeyboardBase",
+				multiple: false,
+				// the keyboard is rendered inside the popover, but stays
+				// reachable through getKeyboard()
+				forwarding: {
+					getter: "getKeyboardPopover",
+					aggregation: "content",
+				},
+			},
+			/**
+			 * The popover carrying the keyboard.
+			 */
+			_keyboardPopover: {
+				type: "sap.m.Popover",
+				multiple: false,
+				visibility: "hidden",
 			},
 		},
 		associations: {
@@ -172,6 +237,42 @@ export default class BarcodeInput extends Control implements ISized {
 
 	init(): void {
 		this.lastChangeValue = "";
+		this.keyboardSupport = new FieldKeyboard(this, {
+			getInput: () => this.getInnerInput(),
+			enter: () => {
+				this.handOver();
+			},
+		});
+	}
+
+	/**
+	 * The size of the field: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
+	 * The forwarding target of the <code>keyboard</code> aggregation, see
+	 * {@link FieldKeyboard#getPopover}.
+	 */
+	private getKeyboardPopover(): Popover {
+		return this.keyboardSupport.getPopover();
+	}
+
+	/**
+	 * The popover of the keyboard puts the focus back into the field when it
+	 * closes. When it closes because the focus has just left the field, the
+	 * field declines - the focus stays wherever the user put it, see
+	 * {@link FieldKeyboard#closeForFocusLoss}.
+	 */
+	applyFocusInfo(focusInfo: { preventScroll?: boolean }): this {
+		if (this.keyboardSupport.isClosingForFocusLoss()) {
+			return this;
+		}
+
+		return super.applyFocusInfo(focusInfo);
 	}
 
 	/**
@@ -216,8 +317,7 @@ export default class BarcodeInput extends Control implements ISized {
 	}
 
 	/**
-	 * Counts the characters of the current burst and decides on Enter whether
-	 * what arrived came from a scanner.
+	 * Decides on Enter whether what arrived came from a scanner.
 	 */
 	onkeydown(event: KeyboardEvent): void {
 		const input = this.getInnerInput();
@@ -226,39 +326,50 @@ export default class BarcodeInput extends Control implements ISized {
 			return;
 		}
 
-		const now = performance.now();
-		const gap = now - this.lastKeyTime;
-		const timeout = this.getScanTimeout();
-		const key = event.key ?? "";
+		const key = this.detector.handleKey(event, {
+			scanTimeout: this.getScanTimeout(),
+			minLength: this.getMinLength(),
+		});
 
-		if (key === "Enter") {
-			const scanned = this.burstLength >= this.getMinLength() && gap <= timeout;
-
-			this.lastKeyTime = 0;
-			this.burstLength = 0;
-
-			// no form submit either way, the control reports what happened
-			event.preventDefault();
-
-			if (scanned) {
-				this.handleScan(input);
-			} else {
-				// Enter is how a code typed by hand is handed over, so it is
-				// reported every time - the same code entered a second time
-				// included
-				this.setProperty("value", input.value, true);
-				this.lastChangeValue = this.getValue();
-				this.fireChange({ value: this.getValue() });
-			}
-
+		if (key !== ScanKey.Scan && key !== ScanKey.Enter) {
 			return;
 		}
 
-		// a burst is a maximal run of single characters whose gaps all stay
-		// below the timeout - a person always breaks it after the first key
-		if (key.length === 1) {
-			this.burstLength = gap <= timeout ? this.burstLength + 1 : 1;
-			this.lastKeyTime = now;
+		this.detector.reset();
+		// no form submit either way, the control reports what happened
+		event.preventDefault();
+
+		if (key === ScanKey.Scan) {
+			this.handleScan(input);
+		} else {
+			this.handOver();
+		}
+	}
+
+	/**
+	 * Reports a code that was typed by hand. Enter is how it is handed over,
+	 * so it is reported every time - the same code entered a second time
+	 * included.
+	 */
+	private handOver(): void {
+		this.setProperty("value", this.getInnerInput()?.value ?? "", true);
+		this.lastChangeValue = this.getValue();
+		this.fireChange({ value: this.getValue() });
+	}
+
+	onBeforeRendering(): void {
+		this.keyboardSupport.update();
+	}
+
+	onfocusin(): void {
+		this.keyboardSupport.handleFocusIn();
+	}
+
+	onfocusout(event: FocusEvent): void {
+		// what was typed on the on-screen keyboard alone is no change to the
+		// browser, so it is reported from here
+		if (this.keyboardSupport.handleFocusOut(event)) {
+			this.commitChange();
 		}
 	}
 
@@ -301,61 +412,40 @@ export default class BarcodeInput extends Control implements ISized {
 
 	private handleScan(input: HTMLInputElement): void {
 		const rawValue = input.value;
-		let value = rawValue;
-		const prefix = this.getPrefix();
-		const suffix = this.getSuffix();
-
-		if (prefix && value.startsWith(prefix)) {
-			value = value.slice(prefix.length);
-		}
-		if (suffix && value.endsWith(suffix)) {
-			value = value.slice(0, -suffix.length);
-		}
+		const value = cutFrame(rawValue, this.getPrefix(), this.getSuffix());
 
 		this.setValue(this.getClearOnScan() ? "" : value);
 		this.fireScan({ value, rawValue });
 	}
 
-	/** a tap on the icon puts the focus into the field */
+	/**
+	 * A tap on the icon puts the focus into the field, and one into the field
+	 * brings back an on-screen keyboard that was closed with Escape.
+	 */
 	ontap(event: Event): void {
 		const target = event.target as HTMLElement | null;
 
 		if (target?.classList.contains("sizedBarcodeInputIcon")) {
 			this.focus();
+		} else if (target === this.getInnerInput()) {
+			this.keyboardSupport.open();
 		}
 	}
 
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: BarcodeInput) {
-			const enabled = control.getEnabled();
-			const editable = control.getEditable();
-			const interactive = enabled && editable;
-			const valueState = control.getValueState();
-
-			rm.openStart("div", control);
-			rm.class("sizedBarcodeInput");
-			rm.class(sizeClass(control.getSize()));
-
-			if (!enabled) {
-				rm.class("sizedBarcodeInputDisabled");
-			} else if (!editable) {
-				rm.class("sizedBarcodeInputReadonly");
-			}
-			if (valueState !== ValueState.None && interactive) {
-				rm.class("sizedBarcodeInputState");
-				rm.class(`sizedBarcodeInput${valueState}`);
-			}
-
-			if (control.getWidth()) {
-				rm.style("width", control.getWidth());
-			}
+			openField(rm, control, "sizedBarcodeInput");
 			rm.openEnd();
 
 			rm.voidStart("input", control.getId() + "-inner");
 			rm.class("sizedBarcodeInputInner");
 			renderLabels(rm, control);
+			renderValueState(rm, control);
 			rm.attr("type", "text");
+			if (!control.getShowDeviceKeyboard() || control.keyboardSupport.canShow()) {
+				rm.attr("inputmode", "none");
+			}
 			rm.attr("autocomplete", "off");
 			// always written, an empty one included: patching an input puts
 			// the value attribute into what the field shows
@@ -363,9 +453,9 @@ export default class BarcodeInput extends Control implements ISized {
 			if (control.getPlaceholder()) {
 				rm.attr("placeholder", control.getPlaceholder());
 			}
-			if (!enabled) {
+			if (!control.getEnabled()) {
 				rm.attr("disabled", "disabled");
-			} else if (!editable) {
+			} else if (!control.getEditable()) {
 				rm.attr("readonly", "readonly");
 			}
 			rm.voidEnd();
@@ -375,7 +465,7 @@ export default class BarcodeInput extends Control implements ISized {
 			rm.openEnd();
 			rm.close("span");
 
-			rm.close("div");
+			closeField(rm, control);
 		},
 	};
 }

@@ -11,8 +11,17 @@ import DateFormat from "sap/ui/core/format/DateFormat";
 import Button from "./Button";
 import Text from "./Text";
 import { getText } from "./i18n";
+import FieldKeyboard from "./FieldKeyboard";
+import {
+	closeField,
+	openField,
+	renderExpandable,
+	renderValueState,
+	showExpanded,
+} from "./field";
 import { renderLabels } from "./labels";
-import { ISized, SizeMode, sizeClass } from "./library";
+import { ISized, SizeMode } from "./library";
+import { getEffectiveSize } from "./size";
 
 /** one entry of a column of the popover: the value, and the button for it */
 interface ColumnEntry {
@@ -39,8 +48,8 @@ const SELECTED = "sizedTimePickerItemSelected";
  * the hours run from 0 to 23, and how they are shown is a matter of
  * <code>displayFormat</code></li>
  * <li><code>maskMode</code>, <code>displayFormatType</code>,
- * <code>valueStateText</code>, <code>textAlign</code>,
- * <code>textDirection</code> and <code>required</code> are not supported</li>
+ * <code>textAlign</code>, <code>textDirection</code> and
+ * <code>required</code> are not supported</li>
  * <li>picking updates the field right away and <code>change</code> is fired
  * once, when the popover closes</li>
  * </ul>
@@ -48,6 +57,11 @@ const SELECTED = "sizedTimePickerItemSelected";
  * @namespace ui5.touch.controls
  */
 export default class TimePicker extends Control implements ISized {
+	// Written by init, which the constructor of the base class calls - that is,
+	// before the field declarations of this class are applied. Declared, it is
+	// a type and nothing else, so nothing is written over what was put there.
+	/** the popover with the on-screen keyboard, and what goes with it */
+	private declare keyboardSupport: FieldKeyboard;
 	private expanded = false;
 	/** the value when the popover was opened, to fire change only on a change */
 	private valueOnOpen = "";
@@ -110,6 +124,11 @@ export default class TimePicker extends Control implements ISized {
 				defaultValue: ValueState.None,
 			},
 			/**
+			 * The text below the field that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the value.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
+			/**
 			 * Width of the field.
 			 */
 			width: {
@@ -125,8 +144,48 @@ export default class TimePicker extends Control implements ISized {
 				group: "Appearance",
 				defaultValue: SizeMode.M,
 			},
+			/**
+			 * Indicates whether the keyboard in the
+			 * {@link #getKeyboard keyboard} aggregation is shown in
+			 * a popover below the field while the field has the focus.
+			 *
+			 * Without a keyboard in that aggregation the property has no effect.
+			 * With one, the device does not bring up its own keyboard.
+			 */
+			showKeyboard: {
+				type: "boolean",
+				group: "Behavior",
+				defaultValue: false,
+			},
 		},
 		aggregations: {
+			/**
+			 * The on-screen keyboard shown while the field has the focus, if
+			 * {@link #getShowKeyboard showKeyboard} is set.
+			 *
+			 * The keyboard types into this field, where the caret is or in place
+			 * of what is selected. Its Enter key takes over what was typed and
+			 * fires <code>change</code>. It gives way to the columns while
+			 * those are open.
+			 */
+			keyboard: {
+				type: "ui5.touch.controls.KeyboardBase",
+				multiple: false,
+				// the keyboard is rendered inside the popover, but stays
+				// reachable through getKeyboard()
+				forwarding: {
+					getter: "getKeyboardPopover",
+					aggregation: "content",
+				},
+			},
+			/**
+			 * The popover carrying the keyboard.
+			 */
+			_keyboardPopover: {
+				type: "sap.m.Popover",
+				multiple: false,
+				visibility: "hidden",
+			},
 			/**
 			 * The popover carrying the two columns.
 			 */
@@ -178,6 +237,55 @@ export default class TimePicker extends Control implements ISized {
 	constructor(id?: string, settings?: $TimePickerSettings);
 	constructor(id?: string, settings?: $TimePickerSettings) {
 		super(id, settings);
+	}
+
+	init(): void {
+		this.keyboardSupport = new FieldKeyboard(this, {
+			getInput: () => this.getInnerInput(),
+			enter: () => {
+				this.commitTypedValue();
+				this.keyboardSupport.close();
+			},
+		});
+	}
+
+	/**
+	 * The size of the field: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
+	 * The forwarding target of the <code>keyboard</code> aggregation, see
+	 * {@link FieldKeyboard#getPopover}.
+	 */
+	private getKeyboardPopover(): Popover {
+		return this.keyboardSupport.getPopover();
+	}
+
+	/**
+	 * The popover of the keyboard puts the focus back into the field when it
+	 * closes. When it closes because the focus has just left the field, the
+	 * field declines - the focus stays wherever the user put it, see
+	 * {@link FieldKeyboard#closeForFocusLoss}.
+	 */
+	applyFocusInfo(focusInfo: { preventScroll?: boolean }): this {
+		if (this.keyboardSupport.isClosingForFocusLoss()) {
+			return this;
+		}
+
+		return super.applyFocusInfo(focusInfo);
+	}
+
+	/** what the field opens is placed at its frame, not at the text below it */
+	getPopupAnchorDomRef(): Element | null {
+		return this.getDomRef("frame");
+	}
+
+	onBeforeRendering(): void {
+		this.keyboardSupport.update();
 	}
 
 	// -----------------------------------------------------------------------
@@ -286,6 +394,32 @@ export default class TimePicker extends Control implements ISized {
 	}
 
 	/**
+	 * Takes over a text the browser has not reported as a change: what was
+	 * typed on the on-screen keyboard is none to it.
+	 */
+	private commitTypedValue(): void {
+		const input = this.getInnerInput();
+
+		if (input && input.value !== this.getDisplayValue()) {
+			this.applyTypedValue(input.value);
+		}
+	}
+
+	onfocusin(): void {
+		// what the field opened hands the focus back when it closes, and who
+		// has just picked something there does not want to type
+		if (!this.expanded) {
+			this.keyboardSupport.handleFocusIn();
+		}
+	}
+
+	onfocusout(event: FocusEvent): void {
+		if (this.keyboardSupport.handleFocusOut(event)) {
+			this.commitTypedValue();
+		}
+	}
+
+	/**
 	 * Takes what the user typed. An empty field clears the time, anything that
 	 * cannot be parsed puts the field back and is reported as invalid.
 	 */
@@ -337,6 +471,9 @@ export default class TimePicker extends Control implements ISized {
 			} else {
 				this.openPicker();
 			}
+		} else if (target === this.getInnerInput()) {
+			// brings back a keyboard that was closed with Escape
+			this.keyboardSupport.open();
 		}
 	}
 
@@ -364,11 +501,13 @@ export default class TimePicker extends Control implements ISized {
 	}
 
 	private openPicker(): void {
-		const dom = this.getDomRef() as HTMLElement | null;
-
-		if (!dom) {
+		if (!this.getDomRef()) {
 			return;
 		}
+
+		// what was typed counts, and there is no room for both
+		this.commitTypedValue();
+		this.keyboardSupport.close();
 
 		this.valueOnOpen = this.getValue();
 
@@ -550,50 +689,33 @@ export default class TimePicker extends Control implements ISized {
 	 */
 	private setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
-
-		const dom = this.getDomRef();
-		dom?.setAttribute("aria-expanded", `${expanded}`);
-		dom?.classList.toggle("sizedTimePickerExpanded", expanded);
+		showExpanded(this, "sizedTimePicker", expanded, `${this.getId()}-popover`);
 	}
 
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: TimePicker) {
-			const enabled = control.getEnabled();
 			const editable = control.getEditable();
-			const interactive = enabled && editable;
-			const valueState = control.getValueState();
 
-			rm.openStart("div", control);
-			rm.class("sizedTimePicker");
-			rm.class(sizeClass(control.getSize()));
-
-			if (!enabled) {
-				rm.class("sizedTimePickerDisabled");
-			} else if (!editable) {
-				rm.class("sizedTimePickerReadonly");
-			}
-			if (valueState !== ValueState.None && interactive) {
-				rm.class("sizedTimePickerState");
-				rm.class(`sizedTimePicker${valueState}`);
-			}
-			if (control.expanded) {
-				rm.class("sizedTimePickerExpanded");
-			}
-
-			if (control.getWidth()) {
-				rm.style("width", control.getWidth());
-			}
-
-			rm.attr("role", "combobox");
-			rm.attr("aria-haspopup", "listbox");
-			rm.attr("aria-expanded", `${control.expanded}`);
+			openField(rm, control, "sizedTimePicker", control.expanded);
 			rm.openEnd();
 
 			rm.voidStart("input", control.getId() + "-inner");
 			rm.class("sizedTimePickerInner");
+			renderExpandable(
+				rm,
+				"listbox",
+				control.expanded,
+				`${control.getId()}-popover`,
+			);
 			renderLabels(rm, control);
+			renderValueState(rm, control);
 			rm.attr("type", "text");
+			if (control.keyboardSupport.canShow()) {
+				// the keyboard of the field is on the screen, the one of the
+				// device would cover it
+				rm.attr("inputmode", "none");
+			}
 			rm.attr("autocomplete", "off");
 
 			// always written, an empty one included: patching an input puts
@@ -602,7 +724,7 @@ export default class TimePicker extends Control implements ISized {
 			if (control.getPlaceholder()) {
 				rm.attr("placeholder", control.getPlaceholder());
 			}
-			if (!enabled) {
+			if (!control.getEnabled()) {
 				rm.attr("disabled", "disabled");
 			} else if (!editable) {
 				rm.attr("readonly", "readonly");
@@ -616,7 +738,7 @@ export default class TimePicker extends Control implements ISized {
 				rm.close("span");
 			}
 
-			rm.close("div");
+			closeField(rm, control);
 		},
 	};
 }

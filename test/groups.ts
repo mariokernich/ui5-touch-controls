@@ -10,11 +10,19 @@ export interface CaseGroup {
 const GROUPS: CaseGroup[] = [
 	{
 		title: "Actions",
-		names: ["Button", "Link", "SegmentedButton", "Toolbar", "OverflowToolbar"],
+		names: ["Button", "HoldButton", "Link", "SegmentedButton", "Toolbar", "OverflowToolbar"],
 	},
 	{
 		title: "Text and input",
-		names: ["Text", "Input", "TextArea", "StepInput", "BarcodeInput"],
+		names: [
+			"Text",
+			"Label",
+			"Input",
+			"TextArea",
+			"StepInput",
+			"PinInput",
+			"BarcodeInput",
+		],
 	},
 	{
 		title: "Selection",

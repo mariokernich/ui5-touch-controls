@@ -45,6 +45,12 @@ declare module "./Select" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the field.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -153,6 +159,20 @@ declare module "./Select" {
         Information.
          */
         setValueState(valueState: ValueState): this;
+
+        // property: valueStateText
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        setValueStateText(valueStateText: string): this;
 
         // property: width
 

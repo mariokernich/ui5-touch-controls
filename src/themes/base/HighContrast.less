@@ -1,0 +1,33 @@
+/* ===========================================================================
+   What the four high contrast themes need beside their colors: they have next
+   to none, so a line or a letter has to say what a color says elsewhere.
+
+   Only those themes import this file, after their theme. The selectors are
+   those of the controls, so the rules here win by coming later.
+   =========================================================================== */
+
+/* see Button.less */
+@touchButtonEmphasizedBorderWidth: 0.125rem;
+
+/* a placeholder stands upright there */
+.sizedInputInner::placeholder,
+.sizedTextAreaInner::placeholder,
+.sizedComboBoxInner::placeholder,
+.sizedBarcodeInputInner::placeholder,
+.sizedDatePickerInner::placeholder,
+.sizedTimePickerInner::placeholder,
+.sizedSignaturePadPlaceholder {
+	font-style: normal;
+}
+
+/* a field with an error is filled, and the grey of a placeholder cannot be
+   read on that - sap.m gives it the color of the text there as well */
+.sizedInputError .sizedInputInner::placeholder,
+.sizedTextAreaError .sizedTextAreaInner::placeholder,
+.sizedComboBoxError .sizedComboBoxInner::placeholder,
+.sizedBarcodeInputError .sizedBarcodeInputInner::placeholder,
+.sizedDatePickerError .sizedDatePickerInner::placeholder,
+.sizedTimePickerError .sizedTimePickerInner::placeholder,
+.sizedSignaturePadError .sizedSignaturePadPlaceholder {
+	color: @sapField_TextColor;
+}

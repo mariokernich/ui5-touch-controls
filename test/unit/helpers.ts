@@ -149,9 +149,21 @@ function keyInit(key: string, init?: KeyboardEventInit): KeyboardEventInit {
 	};
 }
 
-/** A key that goes down, e.g. <code>keydown(dom, "Enter")</code>. */
-export function keydown(target: Element, key: string, init?: KeyboardEventInit): KeyboardEvent {
+/**
+ * A key that goes down, e.g. <code>keydown(dom, "Enter")</code>.
+ *
+ * @param init what else the event says; with a <code>timeStamp</code> the key
+ *   is pressed at that time, whenever the test gets to it
+ */
+export function keydown(
+	target: Element,
+	key: string,
+	init?: KeyboardEventInit & { timeStamp?: number },
+): KeyboardEvent {
 	const event = new KeyboardEvent("keydown", keyInit(key, init));
+	if (init?.timeStamp !== undefined) {
+		Object.defineProperty(event, "timeStamp", { value: init.timeStamp });
+	}
 	target.dispatchEvent(event);
 
 	return event;

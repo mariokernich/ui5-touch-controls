@@ -8,7 +8,10 @@ import { ValueState } from "sap/ui/core/library";
 import type Button from "ui5/touch/controls/Button";
 import type ComboBox from "ui5/touch/controls/ComboBox";
 import type Input from "ui5/touch/controls/Input";
+import type Label from "ui5/touch/controls/Label";
+import type NumberPad from "ui5/touch/controls/NumberPad";
 import type OverflowToolbar from "ui5/touch/controls/OverflowToolbar";
+import DefaultSize from "ui5/touch/controls/DefaultSize";
 import QuickDialog, { MessageAction } from "ui5/touch/controls/QuickDialog";
 import { SizeMode } from "ui5/touch/controls/library";
 import { cleanUp, keydown, setLanguage, waitFor } from "./helpers";
@@ -177,9 +180,14 @@ QUnit.test("input returns the text of its field", async (assert) => {
 		actions: ["Rename", MessageAction.Cancel],
 	});
 	const dialog = await openDialog();
-	const [label, input] = content(dialog).getItems() as [Text, Input];
+	const [label, input] = content(dialog).getItems() as [Label, Input];
 
 	assert.strictEqual(label.getText(), "Name");
+	assert.strictEqual(
+		input.getFocusDomRef()?.getAttribute("aria-labelledby"),
+		label.getId(),
+		"it names the field",
+	);
 	assert.strictEqual(input.getValue(), "report.pdf");
 
 	input.setValue("summary.pdf");
@@ -208,6 +216,148 @@ QUnit.test("Enter in the field chooses the emphasized action, or the first one",
 	keydown(input.getDomRef("inner") as HTMLElement, "Enter");
 	assert.strictEqual((await first).action, "Save");
 	await gone(dialog);
+});
+
+/** the field, the pad and what is under the field of a number dialog */
+function numberDialog(dialog: Dialog) {
+	const items = content(dialog).getItems();
+	const input = items[items.length - 2] as Input;
+	const pad = items[items.length - 1] as NumberPad;
+	const native = () => input.getDomRef("inner") as HTMLInputElement;
+
+	return {
+		input: input,
+		pad: pad,
+		native: native,
+		push: (key: string) => {
+			(pad.getAggregation("_buttons") as Button[])
+				.find((button) => button.getText() === key)
+				?.firePress();
+		},
+		enter: () => {
+			pad.fireEnter({ value: native().value });
+		},
+		problem: () => {
+			sap.ui.getCore().applyChanges();
+			return input.getDomRef("stateText")?.textContent ?? "";
+		},
+	};
+}
+
+QUnit.test("number has a pad that types over the number that is there", async (assert) => {
+	const result = QuickDialog.number({ label: "Quantity", value: 12 });
+	const dialog = await openDialog();
+	const { input, native, push } = numberDialog(dialog);
+
+	assert.deepEqual(
+		buttons(dialog).map((button) => [button.getText(), button.getType()]),
+		[
+			["Ok", ButtonType.Emphasized],
+			["Cancel", ButtonType.Default],
+		],
+	);
+	await waitFor(() => document.activeElement === native(), "the field has no focus");
+	await waitFor(() => native().selectionEnd === 2, "the number is not selected");
+	assert.strictEqual(native().getAttribute("inputmode"), "none", "no second keyboard");
+
+	push("3");
+	push("4");
+	assert.strictEqual(input.getValue(), "34");
+
+	buttons(dialog)[0].firePress();
+	assert.deepEqual(await result, { action: MessageAction.Ok, value: 34 });
+	await gone(dialog);
+});
+
+QUnit.test("number does not let go of a number that is not allowed", async (assert) => {
+	const result = QuickDialog.number({ min: 1, max: 10 });
+	const dialog = await openDialog();
+	const { input, pad, native, push, enter, problem } = numberDialog(dialog);
+
+	assert.notOk(pad.getShowSign(), "there is nothing below zero");
+	assert.notOk(pad.getShowDecimalSeparator(), "and nothing in between");
+
+	enter();
+	assert.strictEqual(problem(), "Enter a number");
+	assert.strictEqual(native().getAttribute("aria-invalid"), "true");
+
+	push("1");
+	assert.strictEqual(problem(), "", "typing takes the error away");
+	push("1");
+	enter();
+	assert.strictEqual(problem(), "Enter a number from 1 to 10");
+
+	input.setValue("2.0");
+	buttons(dialog)[0].firePress();
+	assert.strictEqual(problem(), "Enter a whole number");
+	assert.ok(dialog.isOpen());
+
+	input.setValue("7");
+	enter();
+	assert.deepEqual(await result, { action: MessageAction.Ok, value: 7 });
+	await gone(dialog);
+});
+
+QUnit.test("number goes below zero and in between where it is told to", async (assert) => {
+	setLanguage("de");
+
+	const result = QuickDialog.number({ min: -20.5, decimals: 1 });
+	const dialog = await openDialog();
+	const { pad, native, push, enter, problem } = numberDialog(dialog);
+
+	assert.ok(pad.getShowSign());
+	for (const key of ["-", "2", "1", ",", "2", "5"]) {
+		push(key);
+	}
+	assert.strictEqual(native().value, "-21,25");
+	enter();
+	assert.strictEqual(problem(), "Höchstens 1 Nachkommastellen");
+
+	native().setSelectionRange(5, 6);
+	pad.insertText("");
+	enter();
+	assert.strictEqual(problem(), "Mindestens -20,5 eingeben");
+
+	native().setSelectionRange(2, 3);
+	push("0");
+	keydown(native(), "Enter");
+	assert.deepEqual(await result, { action: MessageAction.Ok, value: -20.2 });
+	await gone(dialog);
+});
+
+QUnit.test("number can always be cancelled", async (assert) => {
+	const empty = QuickDialog.number({});
+	let dialog = await openDialog();
+
+	buttons(dialog)[1].firePress();
+	assert.deepEqual(await empty, { action: MessageAction.Cancel, value: null });
+	await gone(dialog);
+
+	const tooHigh = QuickDialog.number({ value: 11, max: 10 });
+	dialog = await openDialog();
+
+	buttons(dialog)[1].firePress();
+	assert.deepEqual(await tooHigh, { action: MessageAction.Cancel, value: null });
+	await gone(dialog);
+});
+
+QUnit.test("a dialog has the size of the application, unless it is given one", async (assert) => {
+	DefaultSize.set(SizeMode.XL);
+	try {
+		const result = QuickDialog.number({ label: "Quantity", buttonSize: SizeMode.S });
+		const dialog = await openDialog();
+		const [label, input, pad] = content(dialog).getItems() as [Label, Input, NumberPad];
+
+		assert.deepEqual(
+			[label, input, pad, buttons(dialog)[0]].map((control) => control.getSize()),
+			[SizeMode.XL, SizeMode.XL, SizeMode.XL, SizeMode.S],
+		);
+		buttons(dialog)[1].firePress();
+		await result;
+		await gone(dialog);
+	} finally {
+		DefaultSize.set(null);
+	}
 });
 
 QUnit.test("select returns the key that is picked and shows the second values", async (assert) => {

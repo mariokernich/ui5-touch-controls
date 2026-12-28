@@ -206,12 +206,15 @@ const thisLib: { [key: string]: unknown } = initLibrary({
 		"ui5.touch.controls.ComboBox",
 		"ui5.touch.controls.CustomKeyboard",
 		"ui5.touch.controls.DatePicker",
+		"ui5.touch.controls.HoldButton",
 		"ui5.touch.controls.Input",
 		"ui5.touch.controls.Keyboard",
 		"ui5.touch.controls.KeyboardBase",
+		"ui5.touch.controls.Label",
 		"ui5.touch.controls.Link",
 		"ui5.touch.controls.NumberPad",
 		"ui5.touch.controls.OverflowToolbar",
+		"ui5.touch.controls.PinInput",
 		"ui5.touch.controls.RadioButton",
 		"ui5.touch.controls.RadioButtonGroup",
 		"ui5.touch.controls.SegmentedButton",
@@ -227,6 +230,7 @@ const thisLib: { [key: string]: unknown } = initLibrary({
 	elements: [
 		"ui5.touch.controls.KeyboardKey",
 		"ui5.touch.controls.KeyboardLayout",
+		"ui5.touch.controls.ScanListener",
 		"ui5.touch.controls.SegmentedButtonItem",
 	],
 	noLibraryCSS: false, // if no CSS is provided, you can disable the library.css load here

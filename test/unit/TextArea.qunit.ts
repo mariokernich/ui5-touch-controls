@@ -12,7 +12,7 @@ function inner(textArea: TextArea): HTMLTextAreaElement {
 }
 
 function popoverOf(textArea: TextArea): Popover | null {
-	return textArea.getAggregation("_popover") as Popover | null;
+	return textArea.getAggregation("_keyboardPopover") as Popover | null;
 }
 
 function keys(keyboard: KeyboardBase): Button[] {

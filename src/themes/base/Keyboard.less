@@ -46,6 +46,11 @@
 	flex-grow: 5;
 }
 
+/* a word is never cut off, the keys next to it give way */
+.touchKeyboardRow > .touchKeyboardWordKey {
+	min-width: max-content;
+}
+
 .touchKeyboard:focus {
 	outline: 0.125rem solid @sapContent_FocusColor;
 	outline-offset: 0.0625rem;

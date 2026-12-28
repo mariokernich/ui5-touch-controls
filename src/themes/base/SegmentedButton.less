@@ -83,6 +83,12 @@
 	white-space: nowrap;
 }
 
+/* the ring of the focus lies over the segments beside it */
+.sizedSegmentedButton > .sizedButton.sizedButton:focus-visible {
+	position: relative;
+	z-index: 2;
+}
+
 .sizedSegmentedButton > .sizedButton:first-child {
 	border-top-left-radius: @sapButton_BorderCornerRadius;
 	border-bottom-left-radius: @sapButton_BorderCornerRadius;

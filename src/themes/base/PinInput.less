@@ -1,0 +1,140 @@
+/* ============================================ */
+/* PinInput: a box for every digit                */
+/* ============================================ */
+
+/* what the user types into lies over the boxes. It cannot be seen, but it is
+   there: it has the focus, takes the taps and tells a screen reader about
+   itself. */
+.sizedPinInputFrame {
+	position: relative;
+}
+
+.sizedPinInputInner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: none;
+	opacity: 0;
+	cursor: text;
+	/* anything smaller makes iOS zoom in when the field gets the focus */
+	font-size: 16px;
+	z-index: 1;
+}
+
+.sizedPinInputDisabled .sizedPinInputInner,
+.sizedPinInputReadonly .sizedPinInputInner {
+	cursor: default;
+}
+
+.sizedPinInputBoxes {
+	display: flex;
+	gap: ~"calc(var(--sized-height) * 0.2)";
+	/* a number is read from the left in every language */
+	direction: ltr;
+}
+
+/* the box looks like a field, see Field.less */
+.sizedPinInputBox {
+	/* the width and not the basis of the flex box: that one does not count for
+	   how wide the field wants to be */
+	flex: 0 1 auto;
+	width: var(--sized-height);
+	min-width: 0;
+	height: var(--sized-height);
+	box-sizing: border-box;
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: @sapFontFamily;
+	font-size: ~"calc(var(--sized-font-size) * 1.25)";
+	color: @sapField_TextColor;
+	background: @sapField_BackgroundStyle;
+	background-color: @sapField_Background;
+	border: @sapField_BorderWidth @sapField_BorderStyle @sapField_BorderColor;
+	border-radius: @sapField_BorderCornerRadius;
+}
+
+.sizedPinInputFrame:not(.sizedPinInputState):not(.sizedPinInputReadonly) .sizedPinInputBox {
+	box-shadow: @sapField_Shadow;
+}
+
+/* the dot in place of a digit */
+.sizedPinInputBoxFilled:empty::after {
+	content: "";
+	width: 0.65em;
+	height: 0.65em;
+	border-radius: 50%;
+	background-color: currentColor;
+}
+
+/* where the next digit goes */
+.sizedPinInputInner:focus ~ .sizedPinInputBoxes .sizedPinInputBoxNext::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	border: @sapContent_FocusWidth @sapContent_FocusStyle @sapField_Active_BorderColor;
+	border-radius: @sapField_BorderCornerRadius;
+}
+
+.sizedPinInputReadonly .sizedPinInputBox {
+	background: @sapField_ReadOnly_BackgroundStyle;
+	background-color: @sapField_ReadOnly_Background;
+	border-color: @sapField_ReadOnly_BorderColor;
+	box-shadow: none;
+}
+
+.sizedPinInputDisabled {
+	opacity: @sapContent_DisabledOpacity;
+}
+
+.sizedPinInputError .sizedPinInputBox {
+	background: @sapField_InvalidBackgroundStyle;
+	background-color: @sapField_InvalidBackground;
+	border: @sapField_InvalidBorderWidth @sapField_InvalidBorderStyle @sapField_InvalidColor;
+	box-shadow: @sapField_InvalidShadow;
+}
+
+.sizedPinInputError .sizedPinInputInner:focus ~ .sizedPinInputBoxes .sizedPinInputBoxNext::before {
+	border-color: @sapField_InvalidColor;
+}
+
+.sizedPinInputWarning .sizedPinInputBox {
+	background: @sapField_WarningBackgroundStyle;
+	background-color: @sapField_WarningBackground;
+	border: @sapField_WarningBorderWidth @sapField_WarningBorderStyle @sapField_WarningColor;
+	box-shadow: @sapField_WarningShadow;
+}
+
+.sizedPinInputWarning .sizedPinInputInner:focus ~ .sizedPinInputBoxes .sizedPinInputBoxNext::before {
+	border-color: @sapField_WarningColor;
+}
+
+.sizedPinInputSuccess .sizedPinInputBox {
+	background: @sapField_SuccessBackgroundStyle;
+	background-color: @sapField_SuccessBackground;
+	border: @sapField_SuccessBorderWidth @sapField_SuccessBorderStyle @sapField_SuccessColor;
+	box-shadow: @sapField_SuccessShadow;
+}
+
+.sizedPinInputSuccess .sizedPinInputInner:focus ~ .sizedPinInputBoxes .sizedPinInputBoxNext::before {
+	border-color: @sapField_SuccessColor;
+}
+
+.sizedPinInputInformation .sizedPinInputBox {
+	background: @sapField_InformationBackgroundStyle;
+	background-color: @sapField_InformationBackground;
+	border: @sapField_InformationBorderWidth @sapField_InformationBorderStyle @sapField_InformationColor;
+	box-shadow: @sapField_InformationShadow;
+}
+
+.sizedPinInputInformation .sizedPinInputInner:focus ~ .sizedPinInputBoxes .sizedPinInputBoxNext::before {
+	border-color: @sapField_InformationColor;
+}

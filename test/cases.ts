@@ -10,9 +10,12 @@ import Button from "ui5/touch/controls/Button";
 import CheckBox from "ui5/touch/controls/CheckBox";
 import ComboBox from "ui5/touch/controls/ComboBox";
 import DatePicker from "ui5/touch/controls/DatePicker";
+import HoldButton from "ui5/touch/controls/HoldButton";
 import Input from "ui5/touch/controls/Input";
+import Label from "ui5/touch/controls/Label";
 import Link from "ui5/touch/controls/Link";
 import OverflowToolbar from "ui5/touch/controls/OverflowToolbar";
+import PinInput from "ui5/touch/controls/PinInput";
 import QuickDialog from "ui5/touch/controls/QuickDialog";
 import RadioButton from "ui5/touch/controls/RadioButton";
 import RadioButtonGroup from "ui5/touch/controls/RadioButtonGroup";
@@ -55,6 +58,27 @@ const STATES = [
 	ValueState.Success,
 	ValueState.Information,
 ];
+
+/** what a value state with a text is set with */
+interface StateSettings {
+	valueState: ValueState;
+	valueStateText: string;
+	size: SizeMode;
+}
+
+/** a row with one control per value state, each with its text below it */
+function stateRow(build: (settings: StateSettings) => Control): TestRow {
+	return {
+		caption: "value states with a text",
+		controls: STATES.slice(1).map((state) =>
+			build({
+				valueState: state,
+				valueStateText: `${state}: what it means, in more than one line where it needs it`,
+				size: SizeMode.L,
+			}),
+		),
+	};
+}
 
 /** builds one control per size */
 function perSize<T extends Control>(build: (size: SizeMode) => T): Control[] {
@@ -116,6 +140,38 @@ export const cases: Record<string, () => TestRow[]> = {
 		},
 	],
 
+	HoldButton: () => [
+		{
+			caption: "sizes",
+			controls: perSize(
+				(size) => new HoldButton({ text: "Hold me", icon: "sap-icon://stop", size }),
+			),
+		},
+		{
+			caption: "types, disabled",
+			controls: [
+				...[ButtonType.Emphasized, ButtonType.Reject, ButtonType.Negative].map(
+					(type) => new HoldButton({ text: type, type, size: SizeMode.L }),
+				),
+				new HoldButton({ text: "Disabled", enabled: false, size: SizeMode.L }),
+			],
+		},
+	],
+
+	Label: () => [
+		{
+			caption: "sizes",
+			controls: perSize((size) => new Label({ text: `Label ${size}`, size })),
+		},
+		{
+			caption: "required, with a colon",
+			controls: perSize(
+				(size) =>
+					new Label({ text: "Name", required: true, showColon: true, size }),
+			),
+		},
+	],
+
 	Text: () => [
 		{
 			caption: "sizes",
@@ -171,6 +227,7 @@ export const cases: Record<string, () => TestRow[]> = {
 				new Input({ value: "Disabled", enabled: false, size: SizeMode.L }),
 			],
 		},
+		stateRow((state) => new Input({ value: "4711", width: "14rem", ...state })),
 	],
 
 	TextArea: () => [
@@ -206,6 +263,7 @@ export const cases: Record<string, () => TestRow[]> = {
 				new TextArea({ value: "Disabled", enabled: false, size: SizeMode.L }),
 			],
 		},
+		stateRow((state) => new TextArea({ value: "Dented", width: "14rem", rows: 2, ...state })),
 	],
 
 	CheckBox: () => [
@@ -295,6 +353,15 @@ export const cases: Record<string, () => TestRow[]> = {
 				}),
 			],
 		},
+		stateRow(
+			(state) =>
+				new RadioButtonGroup({
+					columns: 2,
+					width: "14rem",
+					buttons: ["Air", "Sea", "Road"].map((text) => new RadioButton({ text })),
+					...state,
+				}),
+		),
 	],
 
 	Switch: () => [
@@ -372,7 +439,7 @@ export const cases: Record<string, () => TestRow[]> = {
 					new Select({
 						selectedKey: "b",
 						size,
-						width: "10rem",
+						width: "15rem",
 						items: [
 							new Item({ key: "a", text: "Assembly" }),
 							new Item({ key: "b", text: "Packaging" }),
@@ -393,6 +460,14 @@ export const cases: Record<string, () => TestRow[]> = {
 					}),
 			),
 		},
+		stateRow(
+			(state) =>
+				new Select({
+					items: [new Item({ key: "a", text: "Steel" })],
+					width: "14rem",
+					...state,
+				}),
+		),
 	],
 
 	ComboBox: () => [
@@ -427,6 +502,7 @@ export const cases: Record<string, () => TestRow[]> = {
 				new ComboBox({ value: "Disabled", enabled: false, size: SizeMode.L }),
 			],
 		},
+		stateRow((state) => new ComboBox({ value: "Steel", width: "14rem", ...state })),
 	],
 
 	DatePicker: () => [
@@ -450,6 +526,7 @@ export const cases: Record<string, () => TestRow[]> = {
 				}),
 			],
 		},
+		stateRow((state) => new DatePicker({ value: "2026-08-09", width: "14rem", ...state })),
 	],
 
 	TimePicker: () => [
@@ -465,6 +542,7 @@ export const cases: Record<string, () => TestRow[]> = {
 				new TimePicker({ value: "14:30", enabled: false, size: SizeMode.L }),
 			],
 		},
+		stateRow((state) => new TimePicker({ value: "14:30", width: "14rem", ...state })),
 	],
 
 	StepInput: () => [
@@ -481,6 +559,7 @@ export const cases: Record<string, () => TestRow[]> = {
 				new StepInput({ value: 5, enabled: false, size: SizeMode.L }),
 			],
 		},
+		stateRow((state) => new StepInput({ value: 3, width: "14rem", ...state })),
 	],
 
 	Toolbar: () => [
@@ -507,7 +586,11 @@ export const cases: Record<string, () => TestRow[]> = {
 						new Button({ text: "Save", press: mustNotReact("the Button") }),
 						new CheckBox({ text: "Agree", select: mustNotReact("the CheckBox") }),
 						new Switch({ change: mustNotReact("the Switch") }),
-						new Input({ width: "8rem", liveChange: mustNotReact("the Input") }),
+						new Input({
+							placeholder: "Amount",
+							width: "8rem",
+							liveChange: mustNotReact("the Input"),
+						}),
 					],
 				}).addStyleClass("touchTestDisabled"),
 			],
@@ -619,6 +702,22 @@ export const cases: Record<string, () => TestRow[]> = {
 		},
 	],
 
+	PinInput: () => [
+		{
+			caption: "sizes",
+			controls: perSize((size) => new PinInput({ value: "12", size })),
+		},
+		{
+			caption: "not masked, read-only, disabled",
+			controls: [
+				new PinInput({ value: "123", length: 6, masked: false, size: SizeMode.L }),
+				new PinInput({ value: "1234", editable: false, size: SizeMode.L }),
+				new PinInput({ value: "1234", enabled: false, size: SizeMode.L }),
+			],
+		},
+		stateRow((state) => new PinInput({ value: "123", ...state })),
+	],
+
 	BarcodeInput: () => [
 		{
 			caption: "sizes",
@@ -633,14 +732,14 @@ export const cases: Record<string, () => TestRow[]> = {
 				new BarcodeInput({ value: "Disabled", enabled: false, size: SizeMode.L }),
 			],
 		},
+		stateRow((state) => new BarcodeInput({ value: "4711", width: "14rem", ...state })),
 	],
 
 	SignaturePad: () => [
 		{
 			caption: "sizes",
 			controls: perSize(
-				(size) =>
-					new SignaturePad({ size, width: "18rem", height: "8rem" }),
+				(size) => new SignaturePad({ size, width: "18rem" }),
 			),
 		},
 		{
@@ -654,6 +753,18 @@ export const cases: Record<string, () => TestRow[]> = {
 				}),
 			],
 		},
+		{
+			caption: "with an undo button",
+			controls: perSize(
+				(size) =>
+					new SignaturePad({
+						size,
+						showUndoButton: true,
+						width: "18rem",
+					}),
+			),
+		},
+		stateRow((state) => new SignaturePad({ width: "14rem", height: "8rem", ...state })),
 	],
 
 	QuickDialog: () => [
@@ -690,6 +801,22 @@ export const cases: Record<string, () => TestRow[]> = {
 							title: "Input",
 							label: "Quantity",
 							value: "1",
+							buttonSize: SizeMode.L,
+						}).catch(ignoreDismissed);
+					},
+				}),
+				new Button({
+					text: "number",
+					size: SizeMode.L,
+					press: () => {
+						void QuickDialog.number({
+							title: "Number",
+							label: "Weight in kg",
+							value: 12.5,
+							min: -10,
+							max: 100,
+							decimals: 2,
+							inputSize: SizeMode.L,
 							buttonSize: SizeMode.L,
 						}).catch(ignoreDismissed);
 					},

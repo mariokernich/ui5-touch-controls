@@ -4,8 +4,18 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import RenderManager from "sap/ui/core/RenderManager";
 import { ButtonType } from "sap/m/library";
 import Button from "./Button";
+import {
+	atEnd,
+	deleteText,
+	insertText,
+	readSelection,
+	typeInto,
+	type NativeField,
+	type TextSelection,
+} from "./caret";
 import { attachTextChange, getText } from "./i18n";
 import { ISized, SizeMode } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * One set of keys of a keyboard: the name it is switched to by, and its rows.
@@ -26,6 +36,16 @@ const KEY_ALIASES: Record<string, string> = {
 	"{ent}": "{enter}",
 	"{escape}": "{esc}",
 	"{capslock}": "{lock}",
+};
+
+/** the texts of the keys that show a sign and no word */
+const KEY_NAMES: Record<string, string> = {
+	"{bksp}": "KEYBOARD_BACKSPACE",
+	"{enter}": "KEYBOARD_ENTER",
+	"{shift}": "KEYBOARD_SHIFT",
+	"{lock}": "KEYBOARD_LOCK",
+	"{tab}": "KEYBOARD_TAB",
+	"{esc}": "KEYBOARD_ESCAPE",
 };
 
 /**
@@ -69,6 +89,11 @@ const SET_KEY_TEXTS: Record<string, string> = {
  * However narrow the room is, the keyboard never has to be scrolled sideways:
  * a key would like to be as wide as it is tall, and gives that width up when
  * the room is tight. Its height comes from the size and stays as it is.
+ *
+ * A keyboard on a field writes where the caret of the field is, or in place of
+ * what is selected there. One that stands on its own has no caret and writes
+ * at the end of its <code>value</code>. The backspace key repeats while it is
+ * held down.
  *
  * When {@link #getHardwareKeys hardwareKeys} is enabled, the keyboard also
  * accepts input from a real (physical) keyboard while it has the focus.
@@ -128,6 +153,12 @@ export default class KeyboardBase extends Control implements ISized {
 	 * it is already on can lead back out of it.
 	 */
 	private previousLayoutName = "";
+
+	/**
+	 * Hands out the native field the keyboard types into. A keyboard without
+	 * one types into its own value.
+	 */
+	private typingTarget: (() => NativeField | null) | null = null;
 
 	/**
 	 * Pending hardware key press animation timers, keyed by button index.
@@ -307,6 +338,49 @@ export default class KeyboardBase extends Control implements ISized {
 		});
 	}
 
+	/**
+	 * The size of the keys: the one the keyboard was given, or the one set for
+	 * the place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
+	/**
+	 * Makes the keyboard type into a native field, at its caret. What it types
+	 * is reported by the field itself, like what is typed on real keys.
+	 *
+	 * For the fields of this library; an application puts the keyboard into
+	 * their <code>keyboard</code> aggregation.
+	 *
+	 * @private
+	 * @param target hands out the field, or null while there is none
+	 */
+	typeInto(target: () => NativeField | null): this {
+		this.typingTarget = target;
+
+		return this;
+	}
+
+	/** the native field the keyboard types into right now, if it has one */
+	private getField(): NativeField | null {
+		return this.typingTarget?.() ?? null;
+	}
+
+	/** what is written: in the field, or in the keyboard itself */
+	private getText(): string {
+		return this.getField()?.value ?? this.getValue();
+	}
+
+	/**
+	 * A key must not take the focus away from the field that is typed into.
+	 */
+	onmousedown(event: MouseEvent): void {
+		if (this.getField()) {
+			event.preventDefault();
+		}
+	}
+
 	private getButtons(): Button[] {
 		return (this.getAggregation("_buttons") as Button[]) ?? [];
 	}
@@ -421,36 +495,44 @@ export default class KeyboardBase extends Control implements ISized {
 	}
 
 	/**
-	 * Appends a character to the value, respecting <code>maxLength</code>.
+	 * Changes what is written - in the field the keyboard types into, or in
+	 * its own value.
+	 *
+	 * @param change makes the new text from the old one, null leaves it alone
 	 */
-	private insertChar(char: string): void {
-		const oldValue = this.getValue();
-		const maxLength = this.getMaxLength();
+	private edit(change: (text: TextSelection) => TextSelection | null): void {
+		const field = this.getField();
+		const text = change(field ? readSelection(field) : atEnd(this.getValue()));
 
-		if (maxLength > 0 && oldValue.length >= maxLength) {
+		if (!text) {
 			return;
 		}
+		if (field) {
+			typeInto(field, text);
+		}
 
-		const newValue = oldValue + char;
-		this.setProperty("value", newValue, true);
-		this.fireChange({ value: newValue });
+		// the field may have made something else of it
+		const value = field ? field.value : text.value;
+
+		this.setProperty("value", value, true);
+		this.fireChange({ value: value });
 	}
 
 	/**
-	 * Removes the last character from the value.
+	 * Writes a text the way a key does, respecting <code>maxLength</code>.
 	 *
-	 * A character is what is written, not what a string is measured in: a face
-	 * is one key press and two of the units a string counts, and cutting one of
-	 * them off would leave half a character behind.
+	 * For the fields of this library, which decide what their Enter key means.
+	 *
+	 * @private
+	 * @param text what to write
 	 */
-	private removeLastChar(): void {
-		const oldValue = this.getValue();
-		if (!oldValue.length) {
-			return;
-		}
-		const newValue = [...oldValue].slice(0, -1).join("");
-		this.setProperty("value", newValue, true);
-		this.fireChange({ value: newValue });
+	insertText(text: string): void {
+		this.edit((current) => insertText(current, text, this.getMaxLength()));
+	}
+
+	/** Deletes what is selected, or the character before the caret. */
+	private deleteText(): void {
+		this.edit(deleteText);
 	}
 
 	/**
@@ -483,23 +565,23 @@ export default class KeyboardBase extends Control implements ISized {
 				return;
 			case "{tab}":
 				this.fireKeyPress({ key });
-				this.insertChar("\t");
+				this.insertText("\t");
 				return;
 			case "{enter}":
 				this.fireKeyPress({ key });
-				this.fireEnter({ value: this.getValue() });
+				this.fireEnter({ value: this.getText() });
 				return;
 			case "{esc}":
 				this.fireKeyPress({ key });
-				this.fireEscape({ value: this.getValue() });
+				this.fireEscape({ value: this.getText() });
 				return;
 			case "{bksp}":
 				this.fireKeyPress({ key });
-				this.removeLastChar();
+				this.deleteText();
 				return;
 			case "{space}":
 				this.fireKeyPress({ key });
-				this.insertChar(" ");
+				this.insertText(" ");
 				return;
 			default: {
 				const char =
@@ -507,7 +589,7 @@ export default class KeyboardBase extends Control implements ISized {
 						? this.upper(key)
 						: key;
 				this.fireKeyPress({ key: char });
-				this.insertChar(char);
+				this.insertText(char);
 				if (this.shiftActive) {
 					this.setShiftActive(false);
 				}
@@ -576,20 +658,20 @@ export default class KeyboardBase extends Control implements ISized {
 		if (key === "Escape") {
 			this.animateKeyButton("{esc}");
 			this.fireKeyPress({ key: "{esc}" });
-			this.fireEscape({ value: this.getValue() });
+			this.fireEscape({ value: this.getText() });
 			return;
 		}
 		if (key === "Enter") {
 			this.animateKeyButton("{enter}");
 			this.fireKeyPress({ key: "{enter}" });
-			this.fireEnter({ value: this.getValue() });
+			this.fireEnter({ value: this.getText() });
 			event.preventDefault();
 			return;
 		}
 		if (key === "Backspace") {
 			this.animateKeyButton("{bksp}");
 			this.fireKeyPress({ key: "{bksp}" });
-			this.removeLastChar();
+			this.deleteText();
 			event.preventDefault();
 			return;
 		}
@@ -597,7 +679,7 @@ export default class KeyboardBase extends Control implements ISized {
 			if (this.layoutKeySet.has("{space}")) {
 				this.animateKeyButton("{space}");
 				this.fireKeyPress({ key: "{space}" });
-				this.insertChar(" ");
+				this.insertText(" ");
 				event.preventDefault();
 			}
 			return;
@@ -607,7 +689,7 @@ export default class KeyboardBase extends Control implements ISized {
 
 			this.animateKeyButton(key);
 			this.fireKeyPress({ key: char });
-			this.insertChar(char);
+			this.insertText(char);
 			this.setShiftActive(false);
 			event.preventDefault();
 		}
@@ -647,12 +729,26 @@ export default class KeyboardBase extends Control implements ISized {
 			},
 		});
 
+		if (this.normalizeKey(key) === "{bksp}") {
+			button.repeatOnHold({
+				step: () => {
+					this.handleKeyPress(key);
+				},
+			});
+		}
+
 		// what was said about this key in the display aggregation comes first:
 		// it is there to overrule the sign the keyboard would pick
 		const said = this.getKeyText(key);
 		if (said) {
 			button.setText(said);
 			return button;
+		}
+
+		// that sign is for the eye, and a screen reader is given the word
+		const name = KEY_NAMES[this.normalizeKey(key)];
+		if (name) {
+			button.setProperty("_name", getText(name));
 		}
 
 		// The keys the control knows come with a sign of their own, whether
@@ -680,7 +776,6 @@ export default class KeyboardBase extends Control implements ISized {
 				break;
 			case "{space}":
 				button.setText(getText("KEYBOARD_SPACE"));
-				button.addStyleClass("touchKeyboardSpaceKey");
 				break;
 			default: {
 				const setName = this.getLayoutSetFor(key)
@@ -872,7 +967,15 @@ export default class KeyboardBase extends Control implements ISized {
 			const keys = row.split(" ").filter((key) => key.length > 0);
 			this.rowLengths.push(keys.length);
 			for (const key of keys) {
-				this.addAggregation("_buttons", this.createKeyButton(key, index), true);
+				const button = this.createKeyButton(key, index);
+
+				if (this.normalizeKey(key) === "{space}") {
+					button.addStyleClass("touchKeyboardSpaceKey");
+				}
+				if (Array.from(button.getText()).length > 1) {
+					button.addStyleClass("touchKeyboardWordKey");
+				}
+				this.addAggregation("_buttons", button, true);
 				this.layoutKeys.push(key);
 				this.layoutKeySet.add(this.lower(key));
 				index++;

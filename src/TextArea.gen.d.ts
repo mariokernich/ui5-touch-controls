@@ -50,6 +50,12 @@ declare module "./TextArea" {
         valueState?: ValueState | PropertyBindingInfo | `{${string}}`;
 
         /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        valueStateText?: string | PropertyBindingInfo;
+
+        /**
          * Width of the text area.
          */
         width?: CSSSize | PropertyBindingInfo | `{${string}}`;
@@ -74,6 +80,7 @@ declare module "./TextArea" {
                      * a popover below the field while the field has the focus.
                      *
                      * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
          */
         showKeyboard?: boolean | PropertyBindingInfo | `{${string}}`;
 
@@ -84,11 +91,11 @@ declare module "./TextArea" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key adds a line break,
-                     * as Enter does in a multi-line field. The <code>maxLength</code> of
-                     * the field is handed down to it.
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key adds a line break, as
+                     * Enter does in a multi-line field. The <code>maxLength</code> of the
+                     * field is handed down to it.
          */
         keyboard?: KeyboardBase;
 
@@ -199,6 +206,20 @@ declare module "./TextArea" {
          */
         setValueState(valueState: ValueState): this;
 
+        // property: valueStateText
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        getValueStateText(): string;
+
+        /**
+         * The text below the field that explains the
+        <code>valueState</code>, e.g. what is wrong with the value.
+         */
+        setValueStateText(valueStateText: string): this;
+
         // property: width
 
         /**
@@ -248,6 +269,7 @@ declare module "./TextArea" {
                      * a popover below the field while the field has the focus.
                      *
                      * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
          */
         getShowKeyboard(): boolean;
 
@@ -260,6 +282,7 @@ declare module "./TextArea" {
                      * a popover below the field while the field has the focus.
                      *
                      * Without a keyboard in that aggregation the property has no effect.
+                     * With one, the device does not bring up its own keyboard.
          */
         setShowKeyboard(showKeyboard: boolean): this;
 
@@ -272,11 +295,11 @@ declare module "./TextArea" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key adds a line break,
-                     * as Enter does in a multi-line field. The <code>maxLength</code> of
-                     * the field is handed down to it.
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key adds a line break, as
+                     * Enter does in a multi-line field. The <code>maxLength</code> of the
+                     * field is handed down to it.
          */
         getKeyboard(): KeyboardBase;
 
@@ -287,11 +310,11 @@ declare module "./TextArea" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key adds a line break,
-                     * as Enter does in a multi-line field. The <code>maxLength</code> of
-                     * the field is handed down to it.
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key adds a line break, as
+                     * Enter does in a multi-line field. The <code>maxLength</code> of the
+                     * field is handed down to it.
          */
         setKeyboard(keyboard: KeyboardBase): this;
 
@@ -302,11 +325,11 @@ declare module "./TextArea" {
         {@link #getShowKeyboard showKeyboard}
          is set.
                      *
-                     * The keyboard types into this field: its value is replaced with the
-                     * value of the field whenever the popover opens, every key press
-                     * fires <code>liveChange</code> and its Enter key adds a line break,
-                     * as Enter does in a multi-line field. The <code>maxLength</code> of
-                     * the field is handed down to it.
+                     * The keyboard types into this field, where the caret is or in place
+                     * of what is selected. Every key press fires
+                     * <code>liveChange</code> and its Enter key adds a line break, as
+                     * Enter does in a multi-line field. The <code>maxLength</code> of the
+                     * field is handed down to it.
          */
         destroyKeyboard(): this;
 

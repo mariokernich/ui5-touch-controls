@@ -25,23 +25,23 @@
 	overflow: hidden;
 	vertical-align: middle;
 	width: 100%;
-	background: var(--sapField_BackgroundStyle);
+	background: @sapField_BackgroundStyle;
 	background-color: @sapField_Background;
-	border: var(--sapField_BorderWidth) var(--sapField_BorderStyle) var(--sapField_BorderColor);
+	border: @sapField_BorderWidth @sapField_BorderStyle @sapField_BorderColor;
 	border-radius: @sapField_BorderCornerRadius;
 }
 
 /* the shadow belongs to the plain field only, a value state brings its own */
 .sizedInputContentWrapper:not(.sizedInputState) {
-	box-shadow: var(--sapField_Shadow);
+	box-shadow: @sapField_Shadow;
 }
 
 .sizedInput:not(.sizedInputReadonly):not(.sizedInputDisabled)
 	.sizedInputContentWrapper:hover:not(.sizedInputState) {
-	background: var(--sapField_Hover_BackgroundStyle);
+	background: @sapField_Hover_BackgroundStyle;
 	background-color: @sapField_Hover_Background;
 	border-color: @sapField_Hover_BorderColor;
-	box-shadow: var(--sapField_Hover_Shadow);
+	box-shadow: @sapField_Hover_Shadow;
 }
 
 .sizedInputContentWrapper:focus-within {
@@ -58,7 +58,7 @@
 	left: 0;
 	right: 0;
 	bottom: 0;
-	border: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) var(--sapField_Active_BorderColor);
+	border: @sapContent_FocusWidth @sapContent_FocusStyle @sapField_Active_BorderColor;
 	border-radius: @sapField_BorderCornerRadius;
 	pointer-events: none;
 	z-index: 2;
@@ -88,7 +88,7 @@
 
 /* read-only */
 .sizedInputReadonly .sizedInputContentWrapper {
-	background: var(--sapField_ReadOnly_BackgroundStyle);
+	background: @sapField_ReadOnly_BackgroundStyle;
 	background-color: @sapField_ReadOnly_Background;
 	border-color: @sapField_ReadOnly_BorderColor;
 	box-shadow: none;
@@ -96,7 +96,7 @@
 
 /* disabled */
 .sizedInputDisabled {
-	opacity: 0.5;
+	opacity: @sapContent_DisabledOpacity;
 }
 .sizedInputDisabled .sizedInputContentWrapper {
 	pointer-events: none;
@@ -104,10 +104,10 @@
 
 /* value states */
 .sizedInputError {
-	background: var(--sapField_InvalidBackgroundStyle);
+	background: @sapField_InvalidBackgroundStyle;
 	background-color: @sapField_InvalidBackground;
-	border: var(--sapField_InvalidBorderWidth) var(--sapField_InvalidBorderStyle) @sapField_InvalidColor;
-	box-shadow: var(--sapField_InvalidShadow);
+	border: @sapField_InvalidBorderWidth @sapField_InvalidBorderStyle @sapField_InvalidColor;
+	box-shadow: @sapField_InvalidShadow;
 }
 
 .sizedInputContentWrapper.sizedInputError:focus-within::before {
@@ -115,10 +115,10 @@
 }
 
 .sizedInputWarning {
-	background: var(--sapField_WarningBackgroundStyle);
+	background: @sapField_WarningBackgroundStyle;
 	background-color: @sapField_WarningBackground;
-	border: var(--sapField_WarningBorderWidth) var(--sapField_WarningBorderStyle) @sapField_WarningColor;
-	box-shadow: var(--sapField_WarningShadow);
+	border: @sapField_WarningBorderWidth @sapField_WarningBorderStyle @sapField_WarningColor;
+	box-shadow: @sapField_WarningShadow;
 }
 
 .sizedInputContentWrapper.sizedInputWarning:focus-within::before {
@@ -126,10 +126,10 @@
 }
 
 .sizedInputSuccess {
-	background: var(--sapField_SuccessBackgroundStyle);
+	background: @sapField_SuccessBackgroundStyle;
 	background-color: @sapField_SuccessBackground;
-	border: var(--sapField_SuccessBorderWidth) var(--sapField_SuccessBorderStyle) @sapField_SuccessColor;
-	box-shadow: var(--sapField_SuccessShadow);
+	border: @sapField_SuccessBorderWidth @sapField_SuccessBorderStyle @sapField_SuccessColor;
+	box-shadow: @sapField_SuccessShadow;
 }
 
 .sizedInputContentWrapper.sizedInputSuccess:focus-within::before {
@@ -137,10 +137,10 @@
 }
 
 .sizedInputInformation {
-	background: var(--sapField_InformationBackgroundStyle);
+	background: @sapField_InformationBackgroundStyle;
 	background-color: @sapField_InformationBackground;
-	border: var(--sapField_InformationBorderWidth) var(--sapField_InformationBorderStyle) @sapField_InformationColor;
-	box-shadow: var(--sapField_InformationShadow);
+	border: @sapField_InformationBorderWidth @sapField_InformationBorderStyle @sapField_InformationColor;
+	box-shadow: @sapField_InformationShadow;
 }
 
 .sizedInputContentWrapper.sizedInputInformation:focus-within::before {

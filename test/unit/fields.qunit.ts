@@ -16,10 +16,12 @@ import {
 	EventLog,
 	keydown,
 	place,
+	pointer,
 	render,
 	setLanguage,
 	tap,
 	type,
+	wait,
 	waitFor,
 } from "./helpers";
 
@@ -135,6 +137,90 @@ QUnit.test("the buttons carry the size and the tooltips of the library", (assert
 	assert.strictEqual(plus.getTooltip_AsString(), "Vergrößern", "in the language of the app");
 });
 
+QUnit.test("a read-only step input keeps its value, whatever is pressed", async (assert) => {
+	const stepInput = place(new StepInput({ value: 5, editable: false }));
+	const log = new EventLog().listen(stepInput, "change");
+	const { minus, plus, input } = parts(stepInput);
+
+	assert.notOk(minus.getEnabled(), "the minus button is disabled");
+	assert.notOk(plus.getEnabled(), "and so is the plus button");
+	assert.ok((input.getDomRef("inner") as HTMLInputElement).readOnly);
+
+	for (const button of [minus, plus]) {
+		pointer(button.getDomRef() as HTMLElement, "pointerdown");
+		await wait(600);
+		pointer(button.getDomRef() as HTMLElement, "pointerup");
+	}
+
+	assert.strictEqual(stepInput.getValue(), 5);
+	assert.strictEqual(log.count("change"), 0);
+
+	stepInput.setEditable(true);
+	render();
+	plus.firePress();
+	assert.strictEqual(stepInput.getValue(), 6, "an editable one steps again");
+});
+
+QUnit.test("a button that is held goes on stepping and reports one change", async (assert) => {
+	const stepInput = place(new StepInput({ value: 0, max: 5 }));
+	const log = new EventLog().listen(stepInput, "change");
+	const plus = parts(stepInput).plus.getDomRef() as HTMLElement;
+
+	pointer(plus, "pointerdown");
+	await waitFor(() => stepInput.getValue() >= 3, "it does not repeat");
+	assert.strictEqual(log.count("change"), 0, "nothing is reported while it is held");
+
+	pointer(plus, "pointerup");
+	const value = stepInput.getValue();
+	assert.deepEqual(
+		log.entries.map((entry) => entry.parameters.value),
+		[value],
+		"the value it ends at, once - letting go is no press of its own",
+	);
+
+	await wait(300);
+	assert.strictEqual(stepInput.getValue(), value, "and it has stopped");
+});
+
+QUnit.test("a button that is held stops at the limit and reports it", async (assert) => {
+	const stepInput = place(new StepInput({ value: 0, max: 2 }));
+	const log = new EventLog().listen(stepInput, "change");
+
+	// the finger stays on the button, which is disabled under it
+	pointer(parts(stepInput).plus.getDomRef() as HTMLElement, "pointerdown");
+	await waitFor(() => log.count("change") > 0, "the change was never reported");
+
+	assert.strictEqual(stepInput.getValue(), 2);
+	assert.strictEqual(log.count("change"), 1);
+	assert.deepEqual(log.last("change"), { value: 2 });
+
+	pointer(parts(stepInput).plus.getDomRef() as HTMLElement, "pointerup");
+	assert.strictEqual(log.count("change"), 1, "letting go adds nothing");
+});
+
+QUnit.test("a width goes to the field, the buttons stay square", (assert) => {
+	const stepInput = place(new StepInput({ width: "400px" }));
+	const width = (control: { getDomRef(): Element | null }) =>
+		(control.getDomRef() as HTMLElement).getBoundingClientRect();
+	const { minus, plus, input } = parts(stepInput);
+
+	assert.strictEqual(width(stepInput).width, 400);
+	assert.ok(Math.abs(width(minus).width - width(minus).height) < 0.5);
+	assert.ok(Math.abs(width(plus).width - width(plus).height) < 0.5);
+	assert.ok(width(input).width > 300, "the field takes what is left");
+});
+
+QUnit.test("the keyboard of the device fits the numbers that can be typed", (assert) => {
+	const mode = (settings: { min?: number; step?: number }) =>
+		(
+			parts(place(new StepInput(settings))).input.getDomRef("inner") as HTMLInputElement
+		).getAttribute("inputmode");
+
+	assert.strictEqual(mode({}), "numeric");
+	assert.strictEqual(mode({ step: 0.5 }), "decimal");
+	assert.strictEqual(mode({ min: -5 }), null, "a pad of digits may have no minus");
+});
+
 QUnit.module("DatePicker", {
 	afterEach: cleanUp,
 });
@@ -206,7 +292,7 @@ QUnit.test("the calendar opens on the month of the date, and a day picks it", as
 	tap(datePicker.getDomRef("icon") as HTMLElement);
 	await opened(datePicker);
 
-	assert.strictEqual(datePicker.getDomRef()?.getAttribute("aria-expanded"), "true");
+	assert.strictEqual(datePicker.getFocusDomRef()?.getAttribute("aria-expanded"), "true");
 	assert.strictEqual(header(datePicker)[1].getText(), "September 2026");
 	assert.strictEqual(days(datePicker).length, 42, "six weeks, so the popover does not jump");
 	assert.ok(
@@ -227,7 +313,7 @@ QUnit.test("the calendar opens on the month of the date, and a day picks it", as
 		dateValue: new Date(2026, 8, 15),
 		valid: true,
 	});
-	assert.strictEqual(datePicker.getDomRef()?.getAttribute("aria-expanded"), "false");
+	assert.strictEqual(datePicker.getFocusDomRef()?.getAttribute("aria-expanded"), "false");
 });
 
 QUnit.test("the heading names the month the way the language does", async (assert) => {
@@ -414,27 +500,19 @@ QUnit.module("BarcodeInput", {
 
 /**
  * Sends the characters as keys with the given gap between them, and Enter
- * after the last one - the way a scanner or a person would. The clock of the
- * page is replaced for the duration, so the gaps are exact.
+ * after the last one - the way a scanner or a person would. The keys carry
+ * their time themselves, so the gaps are exact.
  */
 function send(barcodeInput: BarcodeInput, text: string, gap: number): void {
 	const field = barcodeInput.getDomRef("inner") as HTMLInputElement;
-	const now = performance.now.bind(performance);
-	let clock = 1000;
+	let time = performance.now();
 
-	performance.now = () => clock;
-
-	try {
-		for (const char of text) {
-			clock += gap;
-			keydown(field, char);
-			type(field, field.value + char);
-		}
-		clock += gap;
-		keydown(field, "Enter");
-	} finally {
-		performance.now = now;
+	for (const char of text) {
+		time += gap;
+		keydown(field, char, { timeStamp: time });
+		type(field, field.value + char);
 	}
+	keydown(field, "Enter", { timeStamp: time + gap });
 }
 
 QUnit.test("a burst of keys closed by Enter is a scan", (assert) => {

@@ -5,9 +5,10 @@ import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import FieldKeyboard from "./FieldKeyboard";
-import type KeyboardBase from "./KeyboardBase";
+import { getShownValueState, renderStateText, renderValueState } from "./field";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
+import { getEffectiveSize } from "./size";
 
 /**
  * A sized multi-line text input control optimized for touch devices.
@@ -65,6 +66,11 @@ export default class TextArea extends Control implements ISized {
 				defaultValue: ValueState.None,
 			},
 			/**
+			 * The text below the field that explains the
+			 * <code>valueState</code>, e.g. what is wrong with the value.
+			 */
+			valueStateText: { type: "string", group: "Misc", defaultValue: "" },
+			/**
 			 * Width of the text area.
 			 */
 			width: {
@@ -95,6 +101,7 @@ export default class TextArea extends Control implements ISized {
 			 * a popover below the field while the field has the focus.
 			 *
 			 * Without a keyboard in that aggregation the property has no effect.
+			 * With one, the device does not bring up its own keyboard.
 			 */
 			showKeyboard: {
 				type: "boolean",
@@ -107,11 +114,11 @@ export default class TextArea extends Control implements ISized {
 			 * The on-screen keyboard shown while the field has the focus, if
 			 * {@link #getShowKeyboard showKeyboard} is set.
 			 *
-			 * The keyboard types into this field: its value is replaced with the
-			 * value of the field whenever the popover opens, every key press
-			 * fires <code>liveChange</code> and its Enter key adds a line break,
-			 * as Enter does in a multi-line field. The <code>maxLength</code> of
-			 * the field is handed down to it.
+			 * The keyboard types into this field, where the caret is or in place
+			 * of what is selected. Every key press fires
+			 * <code>liveChange</code> and its Enter key adds a line break, as
+			 * Enter does in a multi-line field. The <code>maxLength</code> of the
+			 * field is handed down to it.
 			 */
 			keyboard: {
 				type: "ui5.touch.controls.KeyboardBase",
@@ -126,7 +133,7 @@ export default class TextArea extends Control implements ISized {
 			/**
 			 * The popover carrying the keyboard.
 			 */
-			_popover: {
+			_keyboardPopover: {
 				type: "sap.m.Popover",
 				multiple: false,
 				visibility: "hidden",
@@ -179,13 +186,21 @@ export default class TextArea extends Control implements ISized {
 		super(id, settings);
 	}
 
+	/**
+	 * The size of the field: the one it was given, or the one set for the
+	 * place it is in, see {@link ui5.touch.controls.DefaultSize}.
+	 */
+	getSize(): SizeMode {
+		return getEffectiveSize(this);
+	}
+
 	static renderer = {
 		apiVersion: 2,
 		render(rm: RenderManager, control: TextArea) {
 			const id = control.getId();
 			const enabled = control.getEnabled();
 			const editable = control.getEditable();
-			const valueState = control.getValueState();
+			const valueState = getShownValueState(control);
 
 			// START: outer container (see sap.m.InputBaseRenderer.render)
 			rm.openStart("div", control);
@@ -207,7 +222,7 @@ export default class TextArea extends Control implements ISized {
 			rm.openStart("div", id + "-content");
 			rm.class("sizedTextAreaContentWrapper");
 
-			if (valueState !== ValueState.None && enabled && editable) {
+			if (valueState !== ValueState.None) {
 				rm.class("sizedTextAreaState");
 				rm.class(`sizedTextArea${valueState}`);
 			}
@@ -221,6 +236,12 @@ export default class TextArea extends Control implements ISized {
 			rm.openStart("textarea", id + "-inner");
 			rm.class("sizedTextAreaInner");
 			renderLabels(rm, control);
+			renderValueState(rm, control);
+			if (control.keyboardSupport.canShow()) {
+				// the keyboard of the field is on the screen, the one of the
+				// device would cover it
+				rm.attr("inputmode", "none");
+			}
 
 			rm.attr("rows", `${Math.max(1, control.getRows())}`);
 
@@ -243,6 +264,8 @@ export default class TextArea extends Control implements ISized {
 			// END: content wrapper
 			rm.close("div");
 
+			renderStateText(rm, control);
+
 			// END: outer container
 			rm.close("div");
 		},
@@ -251,12 +274,10 @@ export default class TextArea extends Control implements ISized {
 	init(): void {
 		this.lastChangeValue = "";
 		this.keyboardSupport = new FieldKeyboard(this, {
-			change: (value) => {
-				this.applyUserValue(value);
-				this.fireLiveChange({ value: this.getValue() });
-			},
+			getInput: () => this.getInnerTextArea(),
+			// in a multi-line field Enter is a line break, not a submit
 			enter: (keyboard) => {
-				this.insertLineBreak(keyboard);
+				keyboard.insertText("\n");
 			},
 		});
 	}
@@ -296,22 +317,6 @@ export default class TextArea extends Control implements ISized {
 			textarea.value = this.getValue();
 			textarea.scrollTop = textarea.scrollHeight;
 		}
-	}
-
-	/**
-	 * In a multi-line field Enter is a line break, not a submit - and the
-	 * keyboard leaves its own value alone on Enter, so both sides are set from
-	 * here.
-	 */
-	private insertLineBreak(keyboard: KeyboardBase): void {
-		const maxLength = this.getMaxLength();
-		if (maxLength > 0 && this.getValue().length >= maxLength) {
-			return;
-		}
-
-		this.applyUserValue(`${this.getValue()}\n`);
-		keyboard.setValue(this.getValue());
-		this.fireLiveChange({ value: this.getValue() });
 	}
 
 	/**
@@ -377,9 +382,7 @@ export default class TextArea extends Control implements ISized {
 	onBeforeRendering(): void {
 		// e.g. when showKeyboard is switched off while the popover is
 		// still open
-		if (!this.keyboardSupport.canShow()) {
-			this.keyboardSupport.close();
-		}
+		this.keyboardSupport.update();
 	}
 
 	onAfterRendering(): void {
@@ -403,7 +406,7 @@ export default class TextArea extends Control implements ISized {
 	}
 
 	onfocusin(): void {
-		this.keyboardSupport.open();
+		this.keyboardSupport.handleFocusIn();
 	}
 
 	/**
@@ -415,17 +418,12 @@ export default class TextArea extends Control implements ISized {
 	}
 
 	onfocusout(event: FocusEvent): void {
-		// the focus can move into the popover itself, e.g. by tabbing onto a
-		// key - that is not leaving the field
-		if (this.keyboardSupport.contains(event.relatedTarget as Node | null)) {
-			return;
-		}
-
-		this.keyboardSupport.closeForFocusLoss();
 		// a value that was typed on the on-screen keyboard alone never made
 		// the textarea dirty, so the browser fires no change of its own when
 		// the focus leaves - this is that change
-		this.commitChange();
+		if (this.keyboardSupport.handleFocusOut(event)) {
+			this.commitChange();
+		}
 	}
 }
 
