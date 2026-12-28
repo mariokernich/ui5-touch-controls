@@ -372,6 +372,47 @@ QUnit.test("the days outside of minDate and maxDate cannot be picked", async (as
 	await closed(datePicker);
 });
 
+QUnit.test("the days move together where there is no room for them", async (assert) => {
+	const datePicker = place(new DatePicker({ value: "2026-12-28", size: SizeMode.L }));
+
+	tap(datePicker.getDomRef("icon") as HTMLElement);
+	await opened(datePicker);
+
+	const calendar = popoverOf(datePicker).getContent()[0].getDomRef() as HTMLElement;
+	const days = [...calendar.querySelectorAll<HTMLElement>(".sizedDatePickerDay")];
+	const width = () => days[0].offsetWidth;
+
+	// see TimePicker: open is said before anything is laid out
+	await waitFor(() => width() > 0, "the calendar did not show");
+	const height = days[0].offsetHeight;
+	const wide = width();
+
+	assert.ok(wide > height, `with room a day is wider than high: ${wide} × ${height}`);
+
+	// what an iPhone leaves for the calendar
+	(calendar.parentElement as HTMLElement).style.width = "375px";
+
+	assert.ok(width() < wide, "a day gets narrower");
+	assert.ok(width() > 44, `and can still be hit: ${width()}`);
+	assert.ok(
+		calendar.scrollWidth <= calendar.clientWidth,
+		`nothing sticks out: ${calendar.scrollWidth} in ${calendar.clientWidth}`,
+	);
+	for (const day of days) {
+		const box = day.getBoundingClientRect();
+		const text = (day.querySelector(".sizedButtonContent") as Element).getBoundingClientRect();
+		const left = text.left - box.left;
+		const right = box.right - text.right;
+
+		if (left < 0 || Math.abs(left - right) > 1) {
+			assert.ok(false, `${day.textContent}: ${left} to the left, ${right} to the right`);
+		}
+	}
+
+	popoverOf(datePicker).close();
+	await closed(datePicker);
+});
+
 QUnit.module("TimePicker", {
 	afterEach: cleanUp,
 });
@@ -477,6 +518,24 @@ QUnit.test("the picked entries are scrolled into view, whatever the id of the co
 	assert.ok(column.scrollTop > 0);
 	popoverOf(timePicker).close();
 	await closed(timePicker);
+});
+
+QUnit.test("the picked hour has the focus, not the first one", async (assert) => {
+	const timePicker = place(new TimePicker({ value: "20:15" }));
+
+	// twice, as the columns are made anew every time
+	for (const hour of ["20", "07"]) {
+		timePicker.setValue(`${hour}:15`);
+		tap(timePicker.getDomRef("icon") as HTMLElement);
+		await opened(timePicker);
+		await waitFor(
+			() => document.activeElement?.textContent?.trim() === hour,
+			`the focus is not on ${hour}`,
+		);
+		assert.ok(columns(timePicker)[0][Number(hour)].getDomRef() === document.activeElement);
+		popoverOf(timePicker).close();
+		await closed(timePicker);
+	}
 });
 
 QUnit.test("a typed time is taken over, anything else is reported as invalid", (assert) => {

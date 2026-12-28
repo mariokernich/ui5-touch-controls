@@ -243,7 +243,6 @@ Every key the control knows comes with a sign of its own, and one it does not kn
 		<tc:KeyboardKey key="numbers" text="123" />
 		<tc:KeyboardKey key="abc" text="ABC" />
 		<tc:KeyboardKey key="ent" text="return" />
-		<tc:KeyboardKey key="shift" text="⇧" />
 	</tc:display>
 </tc:CustomKeyboard>
 ```

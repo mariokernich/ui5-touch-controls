@@ -58,7 +58,6 @@ const SET_KEY_TEXTS: Record<string, string> = {
 	symbols: "#+=",
 	accents: "áàâ",
 	emojis: "\u{1F642}",
-	shift: "\u21E7",
 };
 
 /**
@@ -763,13 +762,13 @@ export default class KeyboardBase extends Control implements ISized {
 				button.setIcon("sap-icon://touch/enter");
 				break;
 			case "{shift}":
-				button.setText("\u21E7");
+				button.setIcon("sap-icon://touch/shift");
 				break;
 			case "{lock}":
-				button.setText("\u21EA");
+				button.setIcon("sap-icon://touch/capslock");
 				break;
 			case "{tab}":
-				button.setText("\u21E5");
+				button.setIcon("sap-icon://touch/tab");
 				break;
 			case "{esc}":
 				button.setText("esc");

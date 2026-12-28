@@ -1,5 +1,6 @@
 import type Popover from "sap/m/Popover";
 import { ValueState } from "sap/ui/core/library";
+import Device from "sap/ui/Device";
 import type Button from "ui5/touch/controls/Button";
 import NumberPad from "ui5/touch/controls/NumberPad";
 import PinInput from "ui5/touch/controls/PinInput";
@@ -30,6 +31,20 @@ function filled(control: PinInput): number {
 /** the box the next digit goes into */
 function next(control: PinInput): number {
 	return boxes(control).findIndex((box) => box.classList.contains("sizedPinInputBoxNext"));
+}
+
+/** Runs the test as if in Safari, which the field has something to hide from. */
+function inSafari(test: () => void): void {
+	// read-only to an application, which is right; a test plays the browser
+	const browser = Device.browser as { safari: boolean };
+	const safari = browser.safari;
+	browser.safari = true;
+
+	try {
+		test();
+	} finally {
+		browser.safari = safari;
+	}
 }
 
 QUnit.module("PinInput", {
@@ -95,6 +110,56 @@ QUnit.test("keeps the digits of a PIN out of the page", (assert) => {
 	render();
 	assert.strictEqual(native(pin).type, "text");
 	assert.strictEqual(pin.getDomRef("boxes")?.textContent, "4711");
+});
+
+QUnit.test("is no password to Safari, which would offer to make one up", (assert) => {
+	inSafari(() => {
+		const pin = place(new PinInput({ length: 4, value: "4" }));
+		const log = new EventLog().listen(pin, "liveChange", "complete");
+
+		assert.strictEqual(native(pin).type, "text");
+		assert.strictEqual(native(pin).inputMode, "numeric");
+		assert.strictEqual(native(pin).value, "•", "the digit is not in there");
+
+		type(native(pin), "•7");
+		assert.strictEqual(pin.getValue(), "47", "the next digit is added");
+		assert.strictEqual(native(pin).value, "••");
+		assert.strictEqual(filled(pin), 2);
+
+		type(native(pin), "•");
+		assert.strictEqual(pin.getValue(), "4", "the last one is taken away");
+
+		type(native(pin), "•711");
+		assert.strictEqual(pin.getValue(), "4711", "several at once");
+		assert.strictEqual(log.count("complete"), 1);
+		assert.deepEqual(log.last("complete"), { value: "4711" });
+
+		type(native(pin), "•••••");
+		assert.strictEqual(pin.getValue(), "4711", "there is no fifth digit");
+
+		type(native(pin), "0815");
+		assert.strictEqual(pin.getValue(), "0815", "a code of the device takes the place of all");
+		assert.strictEqual(native(pin).value, "••••");
+
+		pin.setValue("");
+		assert.strictEqual(native(pin).value, "");
+		assert.strictEqual(filled(pin), 0);
+
+		pin.setMasked(false);
+		pin.setValue("12");
+		render();
+		assert.strictEqual(native(pin).value, "12", "a code that may be seen is no secret");
+	});
+});
+
+QUnit.test("stays a password in Safari with a keyboard of its own", (assert) => {
+	inSafari(() => {
+		const pin = place(new PinInput({ showKeyboard: true, keyboard: new NumberPad() }));
+
+		// nothing of the device comes up, and the keyboard tells what is typed
+		assert.strictEqual(native(pin).type, "password");
+		assert.strictEqual(native(pin).inputMode, "none");
+	});
 });
 
 QUnit.test("can be emptied for another try from its own event", (assert) => {

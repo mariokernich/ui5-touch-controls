@@ -3,6 +3,7 @@ import Control from "sap/ui/core/Control";
 import type { MetadataOptions } from "sap/ui/core/Element";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import type RenderManager from "sap/ui/core/RenderManager";
+import Device from "sap/ui/Device";
 import { ValueState } from "sap/ui/core/library";
 import FieldKeyboard from "./FieldKeyboard";
 import { setCaret } from "./caret";
@@ -13,6 +14,9 @@ import { getEffectiveSize } from "./size";
 
 /** the keys that would move the caret, which nobody sees in here */
 const CARET_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home"];
+
+/** what stands in the native input for a digit, see needsDots */
+const DOT = "\u2022";
 
 /**
  * A field for a short number that is entered digit by digit - the PIN somebody
@@ -282,6 +286,39 @@ export default class PinInput extends Control implements ISized {
 		return this;
 	}
 
+	/**
+	 * Whether the native input is one for a text, with dots in it, and not one
+	 * for a password.
+	 *
+	 * Two passwords on a page - the new PIN, and the same once more - are a new
+	 * password to Safari. It then offers to make one up, in place of the
+	 * keyboard and whatever <code>autocomplete</code> says. With the on-screen
+	 * keyboard of the field there is nothing it could take the place of.
+	 */
+	private needsDots(): boolean {
+		return (
+			this.getMasked() &&
+			!this.keyboardSupport.canShow() &&
+			(Device.os.ios || Device.browser.safari)
+		);
+	}
+
+	/** Whether the native input has dots in it, as it was rendered. */
+	private hasDots(input: HTMLInputElement): boolean {
+		return this.getMasked() && input.type === "text";
+	}
+
+	/** The digits in the native input: a dot is one that was there before. */
+	private readDigits(input: HTMLInputElement): string {
+		if (!this.hasDots(input)) {
+			return this.toDigits(input.value);
+		}
+
+		const kept = input.value.split(DOT).length - 1;
+
+		return this.toDigits(this.toDigits(this.getValue()).slice(0, kept) + input.value);
+	}
+
 	/** Brings the native input and the boxes in line with the value. */
 	private showDigits(): void {
 		const input = this.getInnerInput();
@@ -291,10 +328,11 @@ export default class PinInput extends Control implements ISized {
 		}
 
 		const digits = this.toDigits(this.getValue());
+		const text = this.hasDots(input) ? DOT.repeat(digits.length) : digits;
 		const boxes = this.getDomRef("boxes")?.children ?? [];
 
-		if (input.value !== digits) {
-			input.value = digits;
+		if (input.value !== text) {
+			input.value = text;
 		}
 		Array.from(boxes).forEach((box, index) => {
 			const isFilled = index < digits.length;
@@ -327,7 +365,7 @@ export default class PinInput extends Control implements ISized {
 		}
 
 		const before = this.getValue();
-		const digits = this.toDigits(input.value);
+		const digits = this.readDigits(input);
 
 		this.setProperty("value", digits, true);
 		this.showDigits();
@@ -407,7 +445,10 @@ export default class PinInput extends Control implements ISized {
 			rm.class("sizedPinInputInner");
 			renderLabels(rm, control);
 			renderValueState(rm, control);
-			rm.attr("type", control.getMasked() ? "password" : "text");
+			rm.attr(
+				"type",
+				control.getMasked() && !control.needsDots() ? "password" : "text",
+			);
 			rm.attr("inputmode", control.keyboardSupport.canShow() ? "none" : "numeric");
 			// a code from a text message is offered by the device, and a PIN
 			// is no password to be stored in the browser

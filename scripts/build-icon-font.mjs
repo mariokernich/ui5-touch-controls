@@ -40,6 +40,9 @@ const OUT_DIR = resolve(projectRoot, "src/themes/base/fonts");
 const ICONS = [
 	{ name: "backspace", file: "backspace.svg", unicode: 0xe000 },
 	{ name: "enter", file: "enter.svg", unicode: 0xe001 },
+	{ name: "shift", file: "shift.svg", unicode: 0xe002 },
+	{ name: "capslock", file: "capslock.svg", unicode: 0xe003 },
+	{ name: "tab", file: "tab.svg", unicode: 0xe004 },
 ];
 
 mkdirSync(OUT_DIR, { recursive: true });
