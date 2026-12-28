@@ -5,3 +5,15 @@ allowBuilds:
   ttf2woff2: false
   ui5-tooling-modules: true
   ui5-tooling-transpile: true
+
+# Tools the build and the tests bring along, held at older releases by the
+# packages that ask for them although the range they ask with takes the fixed
+# one. None of them is part of the library. An entry can go once
+# "pnpm why <name>" shows the fixed release without it.
+overrides:
+  fast-uri@3: ^3.1.9
+  http-cache-semantics@4: ^4.3.0
+  ip-address@10: ^10.7.8
+  markdown-it@14: ^14.4.1
+  tar@7: ^7.5.24
+  undici@6: ^6.29.2
