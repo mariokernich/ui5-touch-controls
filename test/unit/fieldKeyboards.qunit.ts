@@ -391,6 +391,35 @@ QUnit.test("typing on the keyboard filters the list of a ComboBox, and both stay
 	assert.strictEqual(comboBox.getSelectedKey(), "2");
 });
 
+QUnit.test("the Enter key of the keyboard picks the active row of a ComboBox, the keyboard stays", async (assert) => {
+	const comboBox = await withKeyboard(
+		new ComboBox({
+			items: [new Item({ key: "1", text: "abacus" }), new Item({ key: "2", text: "bacon" })],
+		}),
+	);
+	const list = () => comboBox.getAggregation("_popover") as ResponsivePopover | null;
+	const log = new EventLog().listen(comboBox, "selectionChange", "change");
+
+	push(comboBox, "b");
+	await waitFor(() => Boolean(list()?.isOpen()), "the list did not open");
+	keydown(native(comboBox), "ArrowDown");
+	keydown(native(comboBox), "ArrowDown");
+	assert.ok(native(comboBox).hasAttribute("aria-activedescendant"));
+
+	push(comboBox, "a");
+	assert.notOk(native(comboBox).hasAttribute("aria-activedescendant"), "a key goes on typing");
+
+	keydown(native(comboBox), "ArrowDown");
+	keydown(native(comboBox), "ArrowDown");
+	push(comboBox, "enter");
+	await waitFor(() => !list()?.isOpen(), "the list did not close");
+
+	assert.strictEqual(comboBox.getSelectedKey(), "2");
+	assert.deepEqual(log.names(), ["selectionChange", "change"]);
+	assert.strictEqual(document.activeElement, native(comboBox));
+	assert.ok(isOpen(comboBox), "the keyboard is still there");
+});
+
 QUnit.test("leaving a ComboBox closes its list, and the focus stays where it went", async (assert) => {
 	const comboBox = place(new ComboBox({ items: [new Item({ key: "1", text: "abacus" })] }));
 	const other = place(new Input());

@@ -51,6 +51,15 @@
 	background-color: @sapList_Hover_SelectionBackground;
 }
 
+/* The row the arrow keys have reached. In a ComboBox the focus stays in the
+   field meanwhile, so the row gets the ring of a focus without having one. The
+   ring is inside of the row: the popover cuts off what is outside of it. */
+.sizedPickerList > .sizedButton.sizedPickerItem:focus-visible,
+.sizedPickerList > .sizedButton.sizedPickerItemActive {
+	outline: @sapContent_FocusWidth @sapContent_FocusStyle @sapContent_FocusColor;
+	outline-offset: -0.125rem;
+}
+
 /* shown instead of the list when a filter matches nothing */
 .sizedPickerNoData {
 	display: block;

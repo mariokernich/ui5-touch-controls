@@ -16,7 +16,13 @@ import {
 } from "./field";
 import { renderLabels } from "./labels";
 import { ISized, SizeMode } from "./library";
-import { createPickerList, createPickerPopover, setPickerHeader } from "./picker";
+import {
+	createPickerList,
+	createPickerPopover,
+	getPickerListId,
+	getStartRow,
+	setPickerHeader,
+} from "./picker";
 import { getEffectiveSize } from "./size";
 
 /**
@@ -48,6 +54,12 @@ import { getEffectiveSize } from "./size";
  * On a phone the list takes the whole screen, the way
  * <code>sap.m.Select</code> does, and is left again by the Cancel button in
  * its bar.
+ *
+ * <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Arrow Down</kbd> open the list
+ * like a tap does, and the focus goes to the selected row. The arrow keys,
+ * <kbd>Home</kbd>, <kbd>End</kbd> and <kbd>Tab</kbd> move it from row to row,
+ * <kbd>Enter</kbd> and <kbd>Space</kbd> pick the row that has it. A screen
+ * reader finds a listbox with options and hears which one is selected.
  *
  * @namespace ui5.touch.controls
  */
@@ -235,7 +247,11 @@ export default class Select extends Control implements ISized {
 		}
 	}
 
-	onsapenter(): void {
+	onsapenter(event: Event): void {
+		// A button is pressed by the second half of the key, the keypress. On
+		// UI5 1.140 the selected row has the focus by then, and would be picked
+		// by the Enter that opens the list.
+		event.preventDefault();
 		this.togglePicker();
 	}
 
@@ -243,6 +259,14 @@ export default class Select extends Control implements ISized {
 		// SPACE would scroll the page
 		event.preventDefault();
 		this.togglePicker();
+	}
+
+	onsapdown(event: Event): void {
+		if (this.isInteractive() && !this.expanded) {
+			// the arrow key would scroll the page
+			event.preventDefault();
+			this.openPicker();
+		}
 	}
 
 	/**
@@ -284,16 +308,20 @@ export default class Select extends Control implements ISized {
 
 		const popover = this.getPopover();
 
+		// before the new list, which has the same id
 		popover.destroyContent();
-		popover.addContent(
-			createPickerList(this.getItems(), {
-				size: this.getSize(),
-				selectedItem: this.getSelectedItem(),
-				select: (item) => {
-					this.selectItem(item);
-				},
-			}),
-		);
+		const list = createPickerList(this, this.getItems(), {
+			size: this.getSize(),
+			selectedItem: this.getSelectedItem(),
+			select: (item) => {
+				this.selectItem(item);
+			},
+		});
+		popover.addContent(list);
+		// The browser scrolls to what gets the focus, so a long list opens where
+		// the selected row is. Scrolling it by hand would not last: Safari on an
+		// iPhone goes back to the focus once the popover is open.
+		popover.setInitialFocus(getStartRow(list) ? list : "");
 
 		if (Device.system.phone) {
 			// built anew every time, so it carries the size the control has now
@@ -343,7 +371,7 @@ export default class Select extends Control implements ISized {
 	 */
 	private setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
-		showExpanded(this, "sizedSelect", expanded, `${this.getId()}-popover`);
+		showExpanded(this, "sizedSelect", expanded, getPickerListId(this));
 	}
 
 	static renderer = {
@@ -355,12 +383,7 @@ export default class Select extends Control implements ISized {
 			const selectedItem = control.getSelectedItem();
 
 			openField(rm, control, "sizedSelect", control.expanded);
-			renderExpandable(
-				rm,
-				"listbox",
-				control.expanded,
-				`${control.getId()}-popover`,
-			);
+			renderExpandable(rm, "listbox", control.expanded, getPickerListId(control));
 			renderLabels(rm, control);
 			renderValueState(rm, control);
 			if (!enabled) {

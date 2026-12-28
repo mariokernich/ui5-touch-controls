@@ -35,6 +35,29 @@ export interface Release {
 /** newest first, the order the page shows them in */
 export const releases: Release[] = [
 	{
+		version: "1.8.0",
+		date: "",
+		summary: "The lists of Select and ComboBox make sense without seeing them.",
+		groups: [
+			{
+				kind: "Added",
+				items: [
+					"The arrow keys go over the rows in the open list of a [Select] and a [ComboBox]. In a [ComboBox] the focus stays in the field, and Enter picks the row the keys have reached.",
+					"Arrow down opens the list of a [Select], as it does with a [ComboBox].",
+				],
+			},
+			{
+				kind: "Fixed",
+				items: [
+					"The list of a [Select] and a [ComboBox] is a listbox with options for a screen reader, as in sap.m. It is named like the field and says which option is selected; the rows were plain buttons before.",
+					"The list of a [Select] opens on the selected row, also where it is a long one. The first row had the focus before, so pressing Enter twice changed the value.",
+					"The field of an open [Select] or [ComboBox] refers to its list with `aria-controls`. It named an element that did not exist.",
+					"A screen reader hears it when what is typed into a [ComboBox] matches no entry.",
+				],
+			},
+		],
+	},
+	{
 		version: "1.7.1",
 		date: "2026-12-28",
 		summary: "Fixes for the iPhone: PIN fields, calendar, time picker and on-screen keyboard.",

@@ -184,6 +184,91 @@ describe("the controls react", () => {
 		await browser.keys(["Escape"]);
 		await expectNoPageErrors();
 	});
+
+	/**
+	 * Opens a list and picks from it with nothing but the keys.
+	 *
+	 * @param name the control, of which the first one on the page is taken
+	 * @param steps the keys, each with the text of the row that has to be the
+	 *   active one before the next key is pressed; null where there is none yet
+	 * @param pick the key that picks the active row
+	 * @returns the key of the item that is selected afterwards
+	 */
+	async function pickWithKeys(name, steps, pick) {
+		const control = await firstEnabledOfType(name);
+		const id = await control.getId();
+		const isOpen = () =>
+			browser.execute((popover) => sap.ui.getCore().byId(popover)?.isOpen() ?? false, `${id}-popover`);
+		const hasFocus = () =>
+			browser.execute(
+				(control) => sap.ui.getCore().byId(control).getFocusDomRef() === document.activeElement,
+				id,
+			);
+		// The row a key would act on: the one with the focus in a Select, the one
+		// the field refers to in a ComboBox. False as long as the keys would go
+		// somewhere else, or the popover is still on its way: the newer releases
+		// let no Enter and no Space through until it is there.
+		const activeRow = () =>
+			browser.execute((control) => {
+				const popup = sap.ui.getCore().byId(`${control}-popover-popover`)?.oPopup;
+				const field = sap.ui.getCore().byId(control).getFocusDomRef();
+				const list = document.getElementById(field.getAttribute("aria-controls"));
+				const focused = document.activeElement;
+
+				if (popup?.getOpenState() !== "OPEN") {
+					return false;
+				}
+				if (focused === field && field.tagName === "INPUT") {
+					const id = field.getAttribute("aria-activedescendant");
+
+					return document.getElementById(id)?.textContent ?? null;
+				}
+
+				return list?.contains(focused) ? focused.textContent : false;
+			}, id);
+
+		// an Escape that comes before the focus is in the list closes nothing
+		// on the older releases, so one of the last test may still be open
+		await browser.execute((popover) => {
+			sap.ui.getCore().byId(popover)?.close();
+		}, `${id}-popover`);
+		await browser.waitUntil(async () => !(await isOpen()));
+		await browser.execute((control) => sap.ui.getCore().byId(control).focus(), id);
+		for (const [key, row] of steps) {
+			await browser.keys([key]);
+			await browser.waitUntil(async () => (await activeRow()) === row, {
+				timeoutMsg: `"${row}" is not the active row of the ${name} after ${key}`,
+			});
+		}
+		await browser.keys([pick]);
+		await browser.waitUntil(async () => !(await isOpen()) && (await hasFocus()), {
+			timeoutMsg: `the ${name} did not close, or did not get the focus back`,
+		});
+		await expectNoPageErrors();
+
+		return await control.getSelectedKey();
+	}
+
+	it("a Select is picked from with the keys alone", async () => {
+		const pick = (steps, key) => pickWithKeys("Select", steps, key);
+
+		// the second of the three is selected, and has the focus
+		expect(await pick([["Enter", "Packaging"]], "Enter")).toBe("b");
+		expect(await pick([[" ", "Packaging"]], " ")).toBe("b");
+		expect(await pick([["Enter", "Packaging"], ["ArrowDown", "Shipping"]], "Enter")).toBe("c");
+		expect(await pick([["ArrowDown", "Shipping"], ["Home", "Assembly"]], "Enter")).toBe("a");
+		// and the Tab key goes over the rows as well
+		expect(await pick([["Enter", "Assembly"], ["Tab", "Packaging"]], " ")).toBe("b");
+	});
+
+	it("a ComboBox is picked from with the keys alone", async () => {
+		const pick = (steps) => pickWithKeys("ComboBox", steps, "Enter");
+
+		// the last one is selected, and there is no active row before a key is
+		// pressed in the open list
+		expect(await pick([["ArrowDown", null], ["ArrowUp", "Steel"]])).toBe("a");
+		expect(await pick([["ArrowDown", null], ["ArrowDown", "Copper"]])).toBe("b");
+	});
 });
 
 describe("the sap.m originals", () => {

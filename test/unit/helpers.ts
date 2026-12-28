@@ -129,6 +129,8 @@ const KEY_CODES: Record<string, number> = {
 	Enter: 13,
 	Escape: 27,
 	" ": 32,
+	End: 35,
+	Home: 36,
 	ArrowUp: 38,
 	ArrowDown: 40,
 	F4: 115,
