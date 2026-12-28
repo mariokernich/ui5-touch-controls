@@ -1,5 +1,6 @@
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
+import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
@@ -161,6 +162,7 @@ export default class RadioButtonGroup extends Control implements ISized {
 		apiVersion: 2,
 		render(rm: RenderManager, control: RadioButtonGroup) {
 			const columns = Math.max(1, control.getColumns());
+			const labels = LabelEnablement.getReferencingLabels(control);
 
 			rm.openStart("div", control);
 			rm.class("sizedRadioButtonGroup");
@@ -169,6 +171,9 @@ export default class RadioButtonGroup extends Control implements ISized {
 				rm.style("width", control.getWidth());
 			}
 			rm.attr("role", "radiogroup");
+			if (labels.length > 0) {
+				rm.attr("aria-labelledby", labels.join(" "));
+			}
 			rm.openEnd();
 
 			control.getButtons().forEach((button) => {

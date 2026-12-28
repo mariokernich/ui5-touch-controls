@@ -1,5 +1,6 @@
 import type ResourceBundle from "sap/base/i18n/ResourceBundle";
 import Core from "sap/ui/core/Core";
+import Element from "sap/ui/core/Element";
 
 /*
  * What lets the library run on UI5 releases older than the APIs it would
@@ -32,6 +33,7 @@ interface LegacyCore {
 	attachLocalizationChanged(listener: () => void): void;
 	initLibrary(settings: object): { [key: string]: unknown };
 	getLibraryResourceBundle(name: string): ResourceBundle | undefined;
+	byId(id: string): Element | undefined;
 }
 
 const legacyCore = Core as unknown as LegacyCore;
@@ -80,6 +82,13 @@ export function getLibraryResourceBundle(name: string): ResourceBundle | undefin
 	return lib
 		? lib.getResourceBundleFor(name)
 		: legacyCore.getLibraryResourceBundle(name);
+}
+
+/** the element of that id - Element itself knows it from UI5 1.119 on */
+export function getElementById(id: string): Element | undefined {
+	return typeof (Element as { getElementById?: unknown }).getElementById === "function"
+		? Element.getElementById(id)
+		: legacyCore.byId(id);
 }
 
 /**

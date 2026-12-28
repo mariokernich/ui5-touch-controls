@@ -69,6 +69,8 @@ QUnit.test("every text the library uses is in the bundle", (assert) => {
 		"SIGNATUREPAD_PLACEHOLDER",
 		"SWITCH_ON",
 		"SWITCH_OFF",
+		"SWITCH_ACCEPT",
+		"SWITCH_REJECT",
 		"PICKER_TITLE",
 		"SELECT_CANCEL",
 		"COMBOBOX_OK",

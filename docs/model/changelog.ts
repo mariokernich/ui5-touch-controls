@@ -35,6 +35,21 @@ export interface Release {
 /** newest first, the order the page shows them in */
 export const releases: Release[] = [
 	{
+		version: "1.6.3",
+		date: "",
+		summary: "A screen reader hears the label of every control in a form.",
+		groups: [
+			{
+				kind: "Fixed",
+				items: [
+					"A label names the [CheckBox], [Switch], [RadioButton], [RadioButtonGroup] or [SegmentedButton] it belongs to for a screen reader, in a form as well as with `labelFor`. The text of the control itself follows the label, as in sap.m.",
+					"A tap on a `sap.m.Label` that names a [CheckBox] in its `labelFor` and stands above it in the view puts the focus on the check box, as in sap.m.",
+					"A [Switch] of the type `AcceptReject` says accept or reject to a screen reader. It only showed the icons before.",
+				],
+			},
+		],
+	},
+	{
 		version: "1.6.2",
 		date: "2026-12-22",
 		summary: "A tap presses a button once on touch screens, and forms take the controls.",
