@@ -26,5 +26,8 @@ export function iconFontMetadata(): Record<string, string> {
 	return {
 		backspace: "e000",
 		enter: "e001",
+		shift: "e002",
+		capslock: "e003",
+		tab: "e004",
 	};
 }

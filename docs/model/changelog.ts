@@ -58,6 +58,22 @@ export const releases: Release[] = [
 		],
 	},
 	{
+		version: "1.7.1",
+		date: "2026-12-28",
+		summary: "Fixes for the iPhone: PIN fields, calendar, time picker and on-screen keyboard.",
+		groups: [
+			{
+				kind: "Fixed",
+				items: [
+					"Two [PinInput] on one page, a new PIN and the same once more, made Safari on an iPhone offer a new password in place of the number keyboard.",
+					"The calendar of a [DatePicker] fits on a phone. It was wider than the screen, and the weekend and the arrow to the next month were cut off.",
+					"The hours of a [TimePicker] open at the hour that is picked. In Safari on an iPhone they always stood at 00. The picked hour has the focus now as well.",
+					"Shift, caps lock and tab have icons of their own on a [Keyboard] and a [CustomKeyboard]. The arrows of the system font could hardly be seen on an iPhone.",
+				],
+			},
+		],
+	},
+	{
 		version: "1.7.0",
 		date: "2026-12-28",
 		summary:

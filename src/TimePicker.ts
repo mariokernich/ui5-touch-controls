@@ -516,6 +516,11 @@ export default class TimePicker extends Control implements ISized {
 		popover.destroyContent();
 		popover.addContent(this.createColumns());
 
+		// The first hour would get the focus otherwise, and Safari scrolls to
+		// what has it once more after the popover has opened.
+		const hour = this.hourEntries[this.getPickedTime().getHours()];
+		popover.setInitialFocus(hour.button);
+
 		this.setExpanded(true);
 		popover.openBy(this);
 	}
