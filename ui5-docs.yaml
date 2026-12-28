@@ -36,6 +36,9 @@ server:
       afterMiddleware: compression
       configuration:
         addToNamespace: true
+        # a development dependency, see ui5-demo.yaml
+        additionalDependencies:
+          - highlight.js
     - name: ui5-middleware-livereload
       afterMiddleware: compression
       configuration:

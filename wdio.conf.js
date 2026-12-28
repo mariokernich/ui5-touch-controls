@@ -47,7 +47,8 @@ async function waitForServer(url, timeoutMs) {
 
 exports.config = {
 	runner: "local",
-	specs: ["./e2e/**/*.test.js"],
+	// not the ones in e2e/demo, see wdio.demo.conf.js
+	specs: ["./e2e/*.test.js"],
 	maxInstances: 1,
 	// the browser is headless and needs no display. Left on, the runner starts
 	// its workers through xvfb-run on a Linux without one, and that of Ubuntu
