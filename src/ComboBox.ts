@@ -13,6 +13,7 @@ import { ValueState } from "sap/ui/core/library";
 import type Button from "./Button";
 import Input from "./Input";
 import Toolbar from "./Toolbar";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 import { createPickerList, createPickerPopover, setPickerHeader } from "./picker";
 
@@ -154,6 +155,19 @@ export default class ComboBox extends Control implements ISized {
 				type: "sap.m.ResponsivePopover",
 				multiple: false,
 				visibility: "hidden",
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -633,6 +647,7 @@ export default class ComboBox extends Control implements ISized {
 
 			rm.voidStart("input", control.getId() + "-inner");
 			rm.class("sizedComboBoxInner");
+			renderLabels(rm, control);
 			rm.attr("type", "text");
 			rm.attr("autocomplete", "off");
 			// always written, an empty one included: patching an input puts

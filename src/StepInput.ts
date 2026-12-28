@@ -1,11 +1,12 @@
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import RenderManager from "sap/ui/core/RenderManager";
-import { MetadataOptions } from "sap/ui/core/Element";
+import UI5Element, { MetadataOptions } from "sap/ui/core/Element";
 import { ButtonType, InputType } from "sap/m/library";
 import Button from "./Button";
 import Input from "./Input";
 import { attachTextChange, getText } from "./i18n";
+import { getLabelIds } from "./labels";
 import { ISized, SizeMode } from "./library";
 
 /**
@@ -95,6 +96,19 @@ export default class StepInput extends Control implements ISized {
 				visibility: "hidden",
 			},
 		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
+			},
+		},
 		events: {
 			/**
 			 * Fired when the value has been changed by user interaction
@@ -169,6 +183,15 @@ export default class StepInput extends Control implements ISized {
 	 */
 	getIdForLabel(): string {
 		return this.getInput().getIdForLabel();
+	}
+
+	/**
+	 * What names the step input names the field between the two buttons.
+	 */
+	enhanceAccessibilityState(element: UI5Element, aria: { labelledby?: string }): void {
+		if (element === this.getInput()) {
+			aria.labelledby = getLabelIds(this).join(" ");
+		}
 	}
 
 	private getMinusButton(): Button {

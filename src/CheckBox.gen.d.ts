@@ -2,6 +2,7 @@ import Event from "sap/ui/base/Event";
 import { ValueState } from "sap/ui/core/library";
 import { CSSSize } from "sap/ui/core/library";
 import { SizeMode } from "ui5/touch/controls/library";
+import Control from "sap/ui/core/Control";
 import { PropertyBindingInfo } from "sap/ui/base/ManagedObject";
 import { $ControlSettings } from "sap/ui/core/Control";
 
@@ -60,6 +61,14 @@ declare module "./CheckBox" {
          * Touch size of the control.
          */
         size?: SizeMode | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * What names the control for a screen reader, see
+        <code>aria-labelledby</code>. The label of a form line and one
+        with the control in its <code>labelFor</code> do so without
+        being listed here.
+         */
+        ariaLabelledBy?: Control | string | (Control | string)[];
 
         /**
          * Fired when the user toggles the check box.
@@ -184,6 +193,40 @@ declare module "./CheckBox" {
          * Touch size of the control.
          */
         setSize(size: SizeMode): this;
+
+        // association: ariaLabelledBy
+
+        /**
+         * What names the control for a screen reader, see
+        <code>aria-labelledby</code>. The label of a form line and one
+        with the control in its <code>labelFor</code> do so without
+        being listed here.
+         */
+        getAriaLabelledBy(): string[];
+
+        /**
+         * What names the control for a screen reader, see
+        <code>aria-labelledby</code>. The label of a form line and one
+        with the control in its <code>labelFor</code> do so without
+        being listed here.
+         */
+        addAriaLabelledBy(ariaLabelledBy: string | Control): this;
+
+        /**
+         * What names the control for a screen reader, see
+        <code>aria-labelledby</code>. The label of a form line and one
+        with the control in its <code>labelFor</code> do so without
+        being listed here.
+         */
+        removeAriaLabelledBy(ariaLabelledBy: number | string | Control): string;
+
+        /**
+         * What names the control for a screen reader, see
+        <code>aria-labelledby</code>. The label of a form line and one
+        with the control in its <code>labelFor</code> do so without
+        being listed here.
+         */
+        removeAllAriaLabelledBy(): string[];
 
         // event: select
 

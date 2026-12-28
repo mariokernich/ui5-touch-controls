@@ -17,6 +17,7 @@ import SapMTextArea from "sap/m/TextArea";
 import SapMTimePicker from "sap/m/TimePicker";
 import { SwitchType } from "sap/m/library";
 import type Control from "sap/ui/core/Control";
+import InvisibleText from "sap/ui/core/InvisibleText";
 import Item from "sap/ui/core/Item";
 import ColumnLayout from "sap/ui/layout/form/ColumnLayout";
 import Form from "sap/ui/layout/form/Form";
@@ -162,16 +163,16 @@ const FIELDS: Record<string, Field> = {
 	},
 };
 
-/** An editable form with one labelled line per control. */
-function formOf(layout: FormLayout, ...fields: Control[]): Form {
+/** An editable form with one labelled line per control, or per list of them. */
+function formOf(layout: FormLayout, ...lines: (Control | Control[])[]): Form {
 	return new Form({
 		editable: true,
 		width: "600px",
 		layout: layout,
 		formContainers: [
 			new FormContainer({
-				formElements: fields.map(
-					(field) => new FormElement({ label: "Label", fields: [field] }),
+				formElements: lines.map(
+					(line) => new FormElement({ label: "Label", fields: [line].flat() }),
 				),
 			}),
 		],
@@ -345,23 +346,6 @@ QUnit.test("a tap on the label of a Select puts the focus on it", (assert) => {
 	);
 });
 
-QUnit.test("a Select is named by its label", (assert) => {
-	const select = new Select({ items: [new Item({ key: "a", text: "A" })] });
-
-	place(formOf(new ColumnLayout(), select));
-
-	assert.strictEqual(
-		select.getDomRef()?.getAttribute("aria-labelledby"),
-		labelOf(select).id,
-	);
-});
-
-QUnit.test("a Select without a label names none", (assert) => {
-	const select = place(new Select());
-
-	assert.notOk(select.getDomRef()?.hasAttribute("aria-labelledby"));
-});
-
 QUnit.test("the label of a disabled Select does not focus it", (assert) => {
 	const select = new Select({ enabled: false });
 
@@ -373,10 +357,15 @@ QUnit.test("the label of a disabled Select does not focus it", (assert) => {
 
 /**
  * The name the attributes of a control give it: the texts of the elements that
- * aria-labelledby lists, or their aria-label where they have one.
+ * aria-labelledby lists, or their aria-label where they have one. The attribute
+ * is on the control itself, or on the native field inside it.
  */
 function nameOf(control: Control): string {
-	const ids = control.getDomRef()?.getAttribute("aria-labelledby") ?? "";
+	const dom = control.getDomRef() as Element;
+	const named = dom.matches("[aria-labelledby]")
+		? dom
+		: dom.querySelector("[aria-labelledby]");
+	const ids = named?.getAttribute("aria-labelledby") ?? "";
 
 	return ids
 		.split(" ")
@@ -394,8 +383,20 @@ interface NamedField {
 	name: string;
 }
 
-/** The controls that are no native field, so a label has to name them by id. */
+/** Every control of the library a label has to name, by its name. */
 const NAMED: Record<string, NamedField> = {
+	BarcodeInput: { create: FIELDS.BarcodeInput.create, name: "Label" },
+	Button: {
+		create: FIELDS.Button.create,
+		original: FIELDS.Button.original,
+		name: "Label Go",
+	},
+	// the tooltip describes the button once it has a label
+	"Button with an icon": {
+		create: () => new Button({ icon: "sap-icon://add", tooltip: "Add" }),
+		original: () => new SapMButton({ icon: "sap-icon://add", tooltip: "Add" }),
+		name: "Label",
+	},
 	CheckBox: {
 		create: () => new CheckBox(),
 		original: () => new SapMCheckBox(),
@@ -405,6 +406,21 @@ const NAMED: Record<string, NamedField> = {
 	"CheckBox with a text": {
 		create: () => new CheckBox({ text: "Active" }),
 		name: "Label Active",
+	},
+	ComboBox: {
+		create: FIELDS.ComboBox.create,
+		original: FIELDS.ComboBox.original,
+		name: "Label",
+	},
+	DatePicker: {
+		create: FIELDS.DatePicker.create,
+		original: FIELDS.DatePicker.original,
+		name: "Label",
+	},
+	Input: {
+		create: FIELDS.Input.create,
+		original: FIELDS.Input.original,
+		name: "Label",
 	},
 	// sap.m adds "Off" up to UI5 1.120, which aria-checked says as well
 	Switch: { create: () => new Switch(), name: "Label" },
@@ -438,6 +454,21 @@ const NAMED: Record<string, NamedField> = {
 		original: FIELDS.SegmentedButton.original,
 		name: "Label",
 	},
+	// sap.m leaves it without a name where it is not the first field of a line
+	Select: { create: FIELDS.Select.create, name: "Label" },
+	SignaturePad: { create: FIELDS.SignaturePad.create, name: "Label" },
+	StepInput: {
+		create: FIELDS.StepInput.create,
+		original: FIELDS.StepInput.original,
+		name: "Label",
+	},
+	TextArea: {
+		create: FIELDS.TextArea.create,
+		original: FIELDS.TextArea.original,
+		name: "Label",
+	},
+	// sap.m adds the format of the time on UI5 1.102
+	TimePicker: { create: FIELDS.TimePicker.create, name: "Label" },
 };
 
 for (const [name, { create, original, name: expected }] of Object.entries(NAMED)) {
@@ -453,10 +484,7 @@ for (const [name, { create, original, name: expected }] of Object.entries(NAMED)
 
 		assert.strictEqual(nameOf(inForm), expected, "in a form");
 		assert.strictEqual(nameOf(labelled), expected, "by labelFor");
-		assert.notOk(
-			unlabelled.getDomRef()?.hasAttribute("aria-labelledby"),
-			"without a label it names none",
-		);
+		assert.strictEqual(nameOf(unlabelled), "", "without a label it names none");
 
 		if (original) {
 			const sapM = original();
@@ -466,25 +494,89 @@ for (const [name, { create, original, name: expected }] of Object.entries(NAMED)
 			assert.strictEqual(nameOf(sapM), expected, "the original has the same name");
 		}
 	});
+
+	QUnit.test(`${name} is named by the label of the line it shares`, (assert) => {
+		const second = create();
+
+		place(formOf(new ColumnLayout(), [new SapMInput(), second]));
+
+		assert.strictEqual(nameOf(second), expected);
+
+		if (original) {
+			const sapM = original();
+
+			place(formOf(new ColumnLayout(), [new SapMInput(), sapM]));
+
+			assert.strictEqual(nameOf(sapM), expected, "the original has the same name");
+		}
+	});
+
+	QUnit.test(`${name} is named by its ariaLabelledBy`, (assert) => {
+		const text = place(new InvisibleText({ text: "Label" }));
+
+		for (const control of [create(), original?.()]) {
+			if (control) {
+				const className = control.getMetadata().getName();
+
+				place(control);
+				control.addAssociation("ariaLabelledBy", text);
+				render();
+				assert.strictEqual(nameOf(control), expected, className);
+
+				control.removeAllAssociation("ariaLabelledBy");
+				render();
+				assert.notOk(nameOf(control).startsWith("Label"), `${className}: taken away again`);
+			}
+		}
+	});
 }
 
-QUnit.test("the name of a Switch follows its state", (assert) => {
-	const control = new Switch({ customTextOn: "Yes" });
+QUnit.test("the label comes before what ariaLabelledBy lists, and only once", (assert) => {
+	for (const control of [new CheckBox({ text: "Own" }), new Input(), new SapMInput()]) {
+		const name = control.getMetadata().getName();
+		const text = place(new InvisibleText({ text: "Listed" }));
+		const label = place(new Label({ text: "Label", labelFor: control }));
 
-	place(formOf(new ColumnLayout(), control));
-	assert.strictEqual(nameOf(control), "Label", "the plain off is not part of it");
+		control.addAriaLabelledBy(text);
+		place(control);
+		assert.strictEqual(
+			nameOf(control),
+			control instanceof CheckBox ? "Label Listed Own" : "Label Listed",
+			name,
+		);
 
-	tap(control.getDomRef() as Element);
-	assert.strictEqual(nameOf(control), "Label Yes", "after a tap");
-
-	control.setState(false);
-	assert.strictEqual(nameOf(control), "Label", "after setState");
+		control.addAriaLabelledBy(label);
+		render();
+		assert.strictEqual(
+			nameOf(control),
+			control instanceof CheckBox ? "Listed Label Own" : "Listed Label",
+			`${name}: a label that is listed as well is where the list has it`,
+		);
+	}
 });
 
-QUnit.test("a SegmentedButton is a group, or it could not have a name", (assert) => {
-	const segmentedButton = place(FIELDS.SegmentedButton.create());
+QUnit.test("the name of a Switch follows its state", (assert) => {
+	for (const others of [[], [new SapMInput()]]) {
+		const control = new Switch({ customTextOn: "Yes" });
+		const where = others.length > 0 ? "second field" : "first field";
 
-	assert.strictEqual(segmentedButton.getDomRef()?.getAttribute("role"), "group");
+		place(formOf(new ColumnLayout(), [...others, control]));
+		assert.strictEqual(nameOf(control), "Label", `${where}: the plain off is not part of it`);
+
+		tap(control.getDomRef() as Element);
+		assert.strictEqual(nameOf(control), "Label Yes", `${where}: after a tap`);
+
+		control.setState(false);
+		assert.strictEqual(nameOf(control), "Label", `${where}: after setState`);
+	}
+});
+
+QUnit.test("what has no role of its own is a group, or it could not have a name", (assert) => {
+	for (const name of ["SegmentedButton", "SignaturePad"]) {
+		const control = place(FIELDS[name].create());
+
+		assert.strictEqual(control.getDomRef()?.getAttribute("role"), "group", name);
+	}
 });
 
 QUnit.test("a tap on the label of a line leaves a toggle alone, like sap.m", (assert) => {

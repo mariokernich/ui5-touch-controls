@@ -152,5 +152,53 @@
 				</VBox>
 			</f:content>
 		</f:Card>
+		<f:Card
+			class="sapUiSmallMarginBottom"
+			visible="{= ${api>/hasAssociations} }">
+			<f:header>
+				<cards:Header title="{i18n>apiAssociations}" />
+			</f:header>
+			<f:content>
+				<VBox
+					width="100%"
+					class="sapUiSmallMarginBegin sapUiSmallMarginEnd sapUiSmallMarginBottom">
+					<Table items="{api>/associations}">
+						<columns>
+							<Column width="11rem">
+								<Label text="{i18n>colAssociation}" />
+							</Column>
+							<Column
+								width="15rem"
+								demandPopin="true"
+								minScreenWidth="Tablet"
+								popinDisplay="Inline">
+								<Label text="{i18n>colType}" />
+							</Column>
+							<Column
+								width="8rem"
+								demandPopin="true"
+								minScreenWidth="Tablet"
+								popinDisplay="Inline">
+								<Label text="{i18n>colCardinality}" />
+							</Column>
+							<Column
+								demandPopin="true"
+								minScreenWidth="Tablet"
+								popinDisplay="Inline">
+								<Label text="{i18n>colDescription}" />
+							</Column>
+						</columns>
+						<items>
+							<ColumnListItem>
+								<Text text="{api>name}" />
+								<Text text="{api>type}" />
+								<Text text="{api>cardinality}" />
+								<Text text="{api>text}" />
+							</ColumnListItem>
+						</items>
+					</Table>
+				</VBox>
+			</f:content>
+		</f:Card>
 	</VBox>
 </core:FragmentDefinition>

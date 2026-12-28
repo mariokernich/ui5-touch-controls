@@ -191,9 +191,9 @@ export default abstract class BaseController extends Controller {
 	 * one for its events, one for its aggregations.
 	 *
 	 * The facts come from the API model, the sentences from the resource
-	 * bundle, so the tables follow the language switch. The three kinds are
+	 * bundle, so the tables follow the language switch. The four kinds are
 	 * flagged rather than counted in the view: a card whose kind the control
-	 * has none of is left out, and few controls have all three.
+	 * has none of is left out, and few controls have all four.
 	 *
 	 * @param name the key of the page, which is also the name of the control
 	 */
@@ -218,9 +218,11 @@ export default abstract class BaseController extends Controller {
 				properties: fill(doc.properties),
 				events: fill(doc.events),
 				aggregations: fill(doc.aggregations),
+				associations: fill(doc.associations),
 				hasProperties: !!doc.properties?.length,
 				hasEvents: !!doc.events?.length,
 				hasAggregations: !!doc.aggregations?.length,
+				hasAssociations: !!doc.associations?.length,
 				inherits: doc.inherits ?? "",
 			});
 		});

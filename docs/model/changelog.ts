@@ -35,13 +35,23 @@ export interface Release {
 /** newest first, the order the page shows them in */
 export const releases: Release[] = [
 	{
-		version: "1.6.3",
+		version: "1.7.0",
 		date: "",
-		summary: "A screen reader hears the label of every control in a form.",
+		summary: "A screen reader hears the label of every field in a form.",
 		groups: [
+			{
+				kind: "Added",
+				items: [
+					"The fields and the [Button] have the association `ariaLabelledBy`, as in sap.m. It lists the controls that name them for a screen reader, where there is no `sap.m.Label` that does.",
+				],
+			},
 			{
 				kind: "Fixed",
 				items: [
+					"The label of a form line names every field in it for a screen reader, not only the first, as in sap.m. That goes for a [Select] as well, which sap.m leaves without a name there.",
+					"A [SegmentedButton] tells a screen reader which segment is selected, and a segment that shows nothing but an icon is named by the `tooltip` of its item. Neither was said before.",
+					"A [Button] in a form keeps its text for a screen reader. The label of the line took its place; now the text follows it, as in sap.m.",
+					"A label names the [SignaturePad] it belongs to for a screen reader.",
 					"A label names the [CheckBox], [Switch], [RadioButton], [RadioButtonGroup] or [SegmentedButton] it belongs to for a screen reader, in a form as well as with `labelFor`. The text of the control itself follows the label, as in sap.m.",
 					"A tap on a `sap.m.Label` that names a [CheckBox] in its `labelFor` and stands above it in the view puts the focus on the check box, as in sap.m.",
 					"A [Switch] of the type `AcceptReject` says accept or reject to a screen reader. It only showed the icons before.",

@@ -1,10 +1,10 @@
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
-import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import Button from "./Button";
 import SegmentedButtonItem from "./SegmentedButtonItem";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode } from "./library";
 
 /**
@@ -22,6 +22,8 @@ import { ISized, SizeMode } from "./library";
  * control to spread them evenly, or on a single item to size that segment</li>
  * <li>a <code>selectedKey</code> without a matching item falls back to the
  * first item instead of leaving the selection unchanged</li>
+ * <li>for a screen reader the segments are buttons in a group, of which the
+ * selected one is pressed, where sap.m makes them the options of a list</li>
  * <li>the deprecated <code>buttons</code> aggregation and the alternative
  * rendering as a <code>sap.m.Select</code> in narrow containers are not
  * supported</li>
@@ -77,6 +79,19 @@ export default class SegmentedButton extends Control implements ISized {
 				visibility: "hidden",
 			},
 		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
+			},
+		},
 		events: {
 			/**
 			 * Fired when the user selects another segment. A press on the
@@ -117,7 +132,6 @@ export default class SegmentedButton extends Control implements ISized {
 		apiVersion: 2,
 		render(rm: RenderManager, control: SegmentedButton) {
 			const width = control.getWidth();
-			const labels = LabelEnablement.getReferencingLabels(control);
 
 			rm.openStart("div", control);
 			rm.class("sizedSegmentedButton");
@@ -129,9 +143,7 @@ export default class SegmentedButton extends Control implements ISized {
 			// without a role the control could not carry a name; sap.m makes it
 			// a listbox, which may hold options only, and these are buttons
 			rm.attr("role", "group");
-			if (labels.length > 0) {
-				rm.attr("aria-labelledby", labels.join(" "));
-			}
+			renderLabels(rm, control);
 			rm.openEnd();
 
 			control.getButtons().forEach(function (button) {
@@ -210,9 +222,12 @@ export default class SegmentedButton extends Control implements ISized {
 
 			button.setText(item.getText());
 			button.setIcon(item.getIcon());
+			// all there is to name a segment that shows nothing but an icon
+			button.setTooltip(item.getTooltip_AsString() ?? "");
 			button.setEnabled(enabled && item.getEnabled());
 			button.setSize(size);
 			button.setWidth(item.getWidth());
+			button.setProperty("_pressed", selected);
 			button.toggleStyleClass("sizedSegmentedButtonSelected", selected);
 		});
 	}

@@ -14,6 +14,7 @@ import { getLanguage } from "./compat";
 import Button from "./Button";
 import Text from "./Text";
 import { getText } from "./i18n";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /** the two things the calendar of the popover can show */
@@ -148,6 +149,19 @@ export default class DatePicker extends Control implements ISized {
 				type: "sap.m.Popover",
 				multiple: false,
 				visibility: "hidden",
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -656,6 +670,7 @@ export default class DatePicker extends Control implements ISized {
 
 			rm.voidStart("input", control.getId() + "-inner");
 			rm.class("sizedDatePickerInner");
+			renderLabels(rm, control);
 			rm.attr("type", "text");
 			rm.attr("autocomplete", "off");
 

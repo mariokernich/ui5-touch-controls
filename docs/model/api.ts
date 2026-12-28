@@ -1,7 +1,7 @@
 /**
  * The API of the controls this library brings along that have no sap.m
- * original to look the API up in - what they are set with, what they fire and
- * what goes inside them.
+ * original to look the API up in - what they are set with, what they fire,
+ * what goes inside them and what they point at.
  *
  * Like the control table of the documentation page, an entry holds the facts
  * about a member - its name, its type, what it starts on - while the sentence
@@ -14,17 +14,20 @@
  * properties in four places.
  */
 
-/** one property, event or aggregation of a control */
+/** one property, event, aggregation or association of a control */
 export interface ApiMember {
 	/** name of the member, the way it is written in a view */
 	name: string;
-	/** type of a property or an aggregation, e.g. <code>boolean</code> */
+	/** type of all but an event, e.g. <code>boolean</code> */
 	type?: string;
 	/** what a property starts on, written the way a view would say it */
 	default?: string;
 	/** the parameters of an event, separated by commas */
 	parameters?: string;
-	/** how many controls an aggregation takes, e.g. <code>0..n</code> */
+	/**
+	 * how many controls an aggregation or an association takes, e.g.
+	 * <code>0..n</code>
+	 */
 	cardinality?: string;
 	/** i18n key of the sentence that says what the member does */
 	textKey: string;
@@ -35,6 +38,7 @@ export interface ApiDoc {
 	properties?: ApiMember[];
 	events?: ApiMember[];
 	aggregations?: ApiMember[];
+	associations?: ApiMember[];
 	/**
 	 * The class of this library the control is built on, if the rest of its
 	 * API is documented there. It is named under the tables, as a way over to
@@ -42,6 +46,14 @@ export interface ApiDoc {
 	 */
 	inherits?: string;
 }
+
+/** what names a control for a screen reader, the same for every field */
+const ARIA_LABELLED_BY: ApiMember = {
+	name: "ariaLabelledBy",
+	type: "sap.ui.core.Control",
+	cardinality: "0..n",
+	textKey: "apiAriaLabelledBy",
+};
 
 /** what every keyboard of this library is built on */
 const KEYBOARD_BASE = "ui5.touch.controls.KeyboardBase";
@@ -238,6 +250,7 @@ const api: Record<string, ApiDoc> = {
 			{ name: "change", parameters: "value", textKey: "apiBcChange" },
 			{ name: "liveChange", parameters: "value", textKey: "apiBcLiveChange" },
 		],
+		associations: [ARIA_LABELLED_BY],
 	},
 	SignaturePad: {
 		properties: [
@@ -288,6 +301,7 @@ const api: Record<string, ApiDoc> = {
 		events: [
 			{ name: "change", parameters: "value, signed", textKey: "apiSpChange" },
 		],
+		associations: [ARIA_LABELLED_BY],
 	},
 };
 

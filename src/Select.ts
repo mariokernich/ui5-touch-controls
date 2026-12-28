@@ -3,11 +3,11 @@ import Device from "sap/ui/Device";
 import Control from "sap/ui/core/Control";
 import EnabledPropagator from "sap/ui/core/EnabledPropagator";
 import type Item from "sap/ui/core/Item";
-import LabelEnablement from "sap/ui/core/LabelEnablement";
 import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import { getText } from "./i18n";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 import { createPickerList, createPickerPopover, setPickerHeader } from "./picker";
 
@@ -127,6 +127,19 @@ export default class Select extends Control implements ISized {
 				type: "sap.m.ResponsivePopover",
 				multiple: false,
 				visibility: "hidden",
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -307,7 +320,6 @@ export default class Select extends Control implements ISized {
 			const interactive = enabled && editable;
 			const valueState = control.getValueState();
 			const selectedItem = control.getSelectedItem();
-			const labels = LabelEnablement.getReferencingLabels(control);
 
 			rm.openStart("div", control);
 			rm.class("sizedSelect");
@@ -333,9 +345,7 @@ export default class Select extends Control implements ISized {
 			rm.attr("role", "combobox");
 			rm.attr("aria-haspopup", "listbox");
 			rm.attr("aria-expanded", `${control.expanded}`);
-			if (labels.length > 0) {
-				rm.attr("aria-labelledby", labels.join(" "));
-			}
+			renderLabels(rm, control);
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {

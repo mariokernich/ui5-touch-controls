@@ -5,6 +5,7 @@ import RenderManager from "sap/ui/core/RenderManager";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import { getElementById } from "./compat";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /**
@@ -100,6 +101,19 @@ export default class CheckBox extends Control implements ISized {
 				type: "ui5.touch.controls.SizeMode",
 				group: "Appearance",
 				defaultValue: SizeMode.M,
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -208,7 +222,6 @@ export default class CheckBox extends Control implements ISized {
 			const valueState = control.getValueState();
 			const text = control.getText();
 			const wrapping = control.getWrapping();
-			const labels = LabelEnablement.getReferencingLabels(control);
 
 			// START: outer container, it carries the checkbox semantics
 			rm.openStart("div", control);
@@ -234,11 +247,7 @@ export default class CheckBox extends Control implements ISized {
 
 			rm.attr("role", "checkbox");
 			rm.attr("aria-checked", partiallySelected ? "mixed" : `${selected}`);
-			if (labels.length > 0) {
-				// the label first, then what the check box says itself
-				const own = text ? [control.getId() + "-label"] : [];
-				rm.attr("aria-labelledby", [...labels, ...own].join(" "));
-			}
+			renderLabels(rm, control, text ? control.getId() + "-label" : undefined);
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			} else if (!editable) {

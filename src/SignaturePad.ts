@@ -6,6 +6,7 @@ import ResizeHandler from "sap/ui/core/ResizeHandler";
 import { MetadataOptions } from "sap/ui/core/Element";
 import { ValueState } from "sap/ui/core/library";
 import Button from "./Button";
+import { renderLabels } from "./labels";
 import { ISized, SizeMode, sizeClass } from "./library";
 
 /**
@@ -116,6 +117,19 @@ export default class SignaturePad extends Control implements ISized {
 				type: "ui5.touch.controls.Button",
 				multiple: false,
 				visibility: "hidden",
+			},
+		},
+		associations: {
+			/**
+			 * What names the control for a screen reader, see
+			 * <code>aria-labelledby</code>. The label of a form line and one
+			 * with the control in its <code>labelFor</code> do so without
+			 * being listed here.
+			 */
+			ariaLabelledBy: {
+				type: "sap.ui.core.Control",
+				multiple: true,
+				singularName: "ariaLabelledBy",
 			},
 		},
 		events: {
@@ -460,6 +474,9 @@ export default class SignaturePad extends Control implements ISized {
 
 			rm.style("height", control.getHeight());
 			rm.style("width", control.getWidth());
+			// without a role the pad could not carry a name
+			rm.attr("role", "group");
+			renderLabels(rm, control);
 			rm.openEnd();
 
 			// a canvas is no void element: without its end tag, a rendering
