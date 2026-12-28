@@ -36,7 +36,7 @@ export interface Release {
 export const releases: Release[] = [
 	{
 		version: "1.7.0",
-		date: "",
+		date: "2026-12-28",
 		summary:
 			"Made for terminals: a PIN field, a button to hold, scans without a focus, and one size for the whole application.",
 		groups: [
