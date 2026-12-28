@@ -43,6 +43,10 @@ async function place(build) {
 						"ui5/touch/controls/SegmentedButton",
 						"ui5/touch/controls/SegmentedButtonItem",
 						"ui5/touch/controls/StepInput",
+						"ui5/touch/controls/Input",
+						"ui5/touch/controls/TextArea",
+						"ui5/touch/controls/ComboBox",
+						"ui5/touch/controls/BarcodeInput",
 					],
 					(...modules) => {
 						window.touchPresses = 0;
@@ -67,8 +71,8 @@ async function place(build) {
 	}
 }
 
-/** A finger that goes down in the middle of the element and up again. */
-async function tap(selector) {
+/** A finger, or a mouse, that goes down in the middle of the element and up again. */
+async function tap(selector, pointerType = "touch") {
 	// the first one: a control can have more than one button, and "$" takes no
 	// selector that fits more than one element since WebdriverIO 10
 	const element = await browser.$$(`#${HOST} ${selector}`)[0];
@@ -77,13 +81,28 @@ async function tap(selector) {
 	const point = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
 
 	await browser
-		.action("pointer", { parameters: { pointerType: "touch" } })
+		.action("pointer", { parameters: { pointerType } })
 		.move(point)
 		.down()
 		.up()
 		.perform();
 	// UI5 calls the handlers of a touch with a timeout of its own
 	await browser.pause(300);
+}
+
+/** Loads the test page and waits until it is there. */
+async function open() {
+	await browser.url(PAGE);
+	await browser.waitUntil(
+		() =>
+			browser.execute(() =>
+				Boolean(document.querySelector("h2.sapMTitle")),
+			),
+		{
+			timeout: 60000,
+			timeoutMsg: "the test page did not finish rendering",
+		},
+	);
 }
 
 const presses = () => browser.execute(() => window.touchPresses);
@@ -94,14 +113,7 @@ describe("on a touch screen", () => {
 			enabled: true,
 			maxTouchPoints: 5,
 		});
-		await browser.url(PAGE);
-		await browser.waitUntil(
-			() =>
-				browser.execute(() =>
-					Boolean(document.querySelector("h2.sapMTitle")),
-				),
-			{ timeout: 60000, timeoutMsg: "the test page did not finish rendering" },
-		);
+		await open();
 	});
 
 	after(async () => {
@@ -222,4 +234,107 @@ describe("on a touch screen", () => {
 
 		expect(await presses()).toBe(1);
 	});
+});
+
+/**
+ * UI5 does some things only on a phone or a tablet, which it tells by the name
+ * the browser gives itself. A popover that opens takes the focus for a moment
+ * there, for one, and gives it back afterwards.
+ */
+describe("on a tablet", () => {
+	before(async () => {
+		await browser.sendCommand("Emulation.setTouchEmulationEnabled", {
+			enabled: true,
+			maxTouchPoints: 5,
+		});
+		const userAgent = await browser.execute(() => navigator.userAgent);
+		await browser.sendCommand("Emulation.setUserAgentOverride", {
+			// an Android device that does not say "Mobile" is a tablet
+			userAgent: userAgent
+				.replace(/\([^)]*\)/, "(Linux; Android 14; Tablet)")
+				.replace("HeadlessChrome", "Chrome"),
+			platform: "Linux armv8l",
+		});
+		await open();
+	});
+
+	after(async () => {
+		await browser.sendCommand("Emulation.setTouchEmulationEnabled", {
+			enabled: false,
+		});
+		await browser.sendCommand("Emulation.setUserAgentOverride", {
+			userAgent: "",
+		});
+	});
+
+	it("UI5 sees the tablet", async () => {
+		expect(
+			await browser.execute(
+				() =>
+					new Promise((resolve) => {
+						sap.ui.require(["sap/ui/Device"], (Device) =>
+							resolve([
+								Device.system.tablet,
+								Device.system.desktop,
+							]),
+						);
+					}),
+			),
+		).toEqual([true, false]);
+	});
+
+	// The keyboard opens because the field gets the focus, and that is before
+	// the browser has put the caret under the finger.
+	for (const name of ["Input", "TextArea", "ComboBox", "BarcodeInput"]) {
+		for (const pointerType of ["touch", "mouse"]) {
+			it(`${name}: the first tap (${pointerType}) puts the caret where it is, and opens the keyboard`, async () => {
+				await place(`(
+					Button, Keyboard, SegmentedButton, Item, StepInput,
+					Input, TextArea, ComboBox, BarcodeInput
+				) => new ${name}({
+					value: "0123456789".repeat(${name === "TextArea" ? 20 : 4}),
+					width: "15rem",
+					showKeyboard: true,
+					keyboard: new Keyboard(),
+				})`);
+
+				const field = name === "TextArea" ? "textarea" : "input";
+
+				await tap(field, pointerType);
+				await browser.waitUntil(
+					() =>
+						browser.execute(() =>
+							Boolean(
+								window.touchControl
+									.getAggregation("_keyboardPopover")
+									?.isOpen(),
+							),
+						),
+					{ timeout: 5000, timeoutMsg: "the keyboard did not open" },
+				);
+				// the popover gives the focus back once it is open
+				await browser.pause(500);
+
+				const { caret, length, focused } = await browser.execute(
+					(host, tag) => {
+						const native = document.querySelector(
+							`#${host} ${tag}`,
+						);
+
+						return {
+							caret: native.selectionStart,
+							length: native.value.length,
+							focused: document.activeElement === native,
+						};
+					},
+					HOST,
+					field,
+				);
+
+				expect(focused).toBe(true);
+				expect(caret).toBeGreaterThan(0);
+				expect(caret).toBeLessThan(length);
+			});
+		}
+	}
 });
