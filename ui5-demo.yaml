@@ -40,3 +40,7 @@ builder:
           afterTask: ui5-tooling-transpile-task
           configuration:
               addToNamespace: true
+              # a development dependency, as only the demo uses it - and those
+              # are skipped, with a warning and no error, unless named here
+              additionalDependencies:
+                  - highlight.js

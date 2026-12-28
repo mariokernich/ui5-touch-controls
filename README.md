@@ -653,7 +653,17 @@ npm test                               # the unit tests and the UI tests togethe
 
 `e2e/touch.test.js` runs in a browser that is told to have a touch screen, and taps with a finger instead of a mouse. UI5 has an event handling of its own on such a device, so a control can react twice to a tap that a mouse shows nothing of.
 
-The GitHub workflow `ci.yml` runs the unit tests and the UI tests on every supported UI5 release in parallel, next to the type check, the lint run and the build. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
+### Check of the built demo
+
+```sh
+npm run build:demo && npm run test:demo
+```
+
+`e2e/demo` opens every page of the demo in `dist/`, served as plain files the way GitHub Pages does it, and checks that the page is there and that no file is missing. The build only warns about an npm module it leaves out, and the dev server makes one up on request, so neither notices. The check runs in `ci.yml`, and in `deploy-pages.yml` before anything is published.
+
+### Continuous integration
+
+The GitHub workflow `ci.yml` runs the unit tests and the UI tests on every supported UI5 release in parallel, next to the type check, the lint run, the build and the check of the demo. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
 
 The badges at the top of this file show one job of that workflow each, on `main`. They are looked up by the name of the job — `Types`, `Lint`, `Build`, `UI tests on UI5 1.116` — and the name has to match exactly, so renaming a job means changing its badge with it.
 
@@ -672,8 +682,9 @@ The badges at the top of this file show one job of that workflow each, on `main`
 | `npm test` | Run the unit tests and the UI tests headless (`UI5_VERSION` picks the release) |
 | `npm run test:unit` | Run the QUnit unit tests headless |
 | `npm run test:ui` | Run the wdi5 UI tests against the test page (`UI5_VERSION` picks the release) |
+| `npm run test:demo` | Open every page of the demo that `npm run build:demo` has built |
 | `npm run check:ts` | TypeScript type check (`tsc --noEmit`) |
-| `npm run check:lint` | ESLint check for `src`, `docs`, `test`, `e2e`, `scripts` and `wdio.conf.js` |
+| `npm run check:lint` | ESLint check for `src`, `docs`, `test`, `e2e`, `scripts` and the two `wdio*.conf.js` |
 | `npm run build:icon-font` | Generate the library's icon font (TTF/WOFF/WOFF2 + metadata) from the SVGs in `src/icons` (runs automatically before start/build) |
 | `npm run clean` | Remove `dist` and `coverage` |
 

@@ -51,8 +51,9 @@
 		"test": "wdio run wdio.conf.js",
 		"test:ui": "wdio run wdio.conf.js --exclude ./e2e/unit.test.js",
 		"test:unit": "wdio run wdio.conf.js --spec ./e2e/unit.test.js",
+		"test:demo": "wdio run wdio.demo.conf.js",
 		"check:ts": "tsc --noEmit",
-		"check:lint": "eslint src docs test e2e scripts wdio.conf.js",
+		"check:lint": "eslint src docs test e2e scripts wdio.conf.js wdio.demo.conf.js",
 		"prepack": "npm run build",
 		"prepare": "husky"
 	},
