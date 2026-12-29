@@ -36,7 +36,7 @@ export interface Release {
 export const releases: Release[] = [
 	{
 		version: "1.8.0",
-		date: "",
+		date: "2026-12-29",
 		summary: "The lists of Select and ComboBox make sense without seeing them.",
 		groups: [
 			{

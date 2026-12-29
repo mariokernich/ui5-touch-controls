@@ -426,7 +426,7 @@ npm install ui5.touch.controls
 ```json
 {
 	"dependencies": {
-		"ui5.touch.controls": "^1.7.1"
+		"ui5.touch.controls": "^1.8.0"
 	}
 }
 ```
