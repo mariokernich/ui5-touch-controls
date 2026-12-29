@@ -4,15 +4,8 @@ import { MetadataOptions } from "sap/ui/core/Element";
 import RenderManager from "sap/ui/core/RenderManager";
 import { ButtonType } from "sap/m/library";
 import Button from "./Button";
-import {
-	atEnd,
-	deleteText,
-	insertText,
-	readSelection,
-	typeInto,
-	type NativeField,
-	type TextSelection,
-} from "./caret";
+import type { NativeField, TextSelection } from "./caret";
+import { atEnd, deleteText, insertText, readSelection, typeInto } from "./caret";
 import { attachTextChange, getText } from "./i18n";
 import { ISized, SizeMode } from "./library";
 import { getEffectiveSize } from "./size";

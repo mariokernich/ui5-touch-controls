@@ -34,7 +34,7 @@
 		"clean": "rimraf dist coverage",
 		"build:icon-font": "node scripts/build-icon-font.mjs && node scripts/build-demo-icon-font.mjs",
 		"prebuild": "npm run clean && npm run build:icon-font",
-		"build": "ui5 build --clean-dest",
+		"build": "ui5 build --config ui5-lib.yaml --clean-dest",
 		"prebuild:demo": "npm run clean && npm run build:icon-font",
 		"build:demo": "ui5 build --all --config ui5-demo.yaml --clean-dest && node scripts/build-component-preload.mjs",
 		"build:ts-interfaces": "npx @ui5/ts-interface-generator --jsdoc minimal",

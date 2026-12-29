@@ -2,11 +2,8 @@ import InstanceManager from "sap/m/InstanceManager";
 import type Control from "sap/ui/core/Control";
 import UI5Element, { type MetadataOptions } from "sap/ui/core/Element";
 import ScanDetector, { cutFrame, ScanKey } from "./ScanDetector";
-import {
-	readSelection,
-	type NativeField,
-	type TextSelection,
-} from "./caret";
+import type { NativeField, TextSelection } from "./caret";
+import { readSelection } from "./caret";
 import { closestElement } from "./compat";
 import { getContainer } from "./size";
 

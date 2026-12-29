@@ -1,38 +1,13 @@
-specVersion: "4.0"
+# What an app gets that has this package among its dependencies: the library as
+# it was built. Not a project of the type "library", which the app would have to
+# build itself, out of the TypeScript sources and with the tools for that.
+#
+# The library is built with ui5-lib.yaml, which is not in the package.
+specVersion: "3.0"
 metadata:
   name: ui5.touch.controls
-type: library
+type: module
 resources:
   configuration:
     paths:
-      src: src
-      # the demo application, called "docs" because that is what it is; the
-      # tooling still serves it under /test-resources
-      test: docs
-framework:
-  name: OpenUI5
-  version: 1.154.0
-  libraries:
-    - name: sap.m
-    - name: sap.ui.core
-    - name: themelib_sap_horizon
-    - name: themelib_sap_fiori_3
-builder:
-  customTasks:
-    - name: ui5-tooling-transpile-task
-      afterTask: replaceVersion
-      configuration:
-        generateTsInterfaces: true # always generate the TS interfaces in build
-server:
-  customMiddleware:
-    - name: ui5-tooling-transpile-middleware
-      afterMiddleware: compression
-      configuration:
-          generateTsInterfaces: true
-    - name: ui5-middleware-livereload
-      afterMiddleware: compression
-      configuration:
-          port: 35732
-          path:
-              - "docs/"
-              - "src/"
+      /resources/ui5/touch/controls/: dist/resources/ui5/touch/controls/
