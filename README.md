@@ -431,7 +431,7 @@ npm install ui5.touch.controls
 }
 ```
 
-The package ships a `ui5.yaml`, so the UI5 Tooling automatically resolves it as a library dependency.
+The package ships a `ui5.yaml`, so the UI5 Tooling automatically resolves it as a library dependency. It hands out the built library: an app needs no TypeScript tooling to use it.
 
 #### With UI5 middleware (alternative setup)
 
@@ -804,7 +804,8 @@ e2e/                  wdi5 UI tests, and the spec that runs the unit tests headl
 e2e/look/             Checks of what the controls look like
 e2e/demo/             Check of the built demo
 scripts/              Build helper scripts
-ui5.yaml              UI5 tooling config (library build)
+ui5.yaml              UI5 tooling config (what an app gets that has the package installed)
+ui5-lib.yaml          UI5 tooling config (library build)
 ui5-docs.yaml         UI5 tooling config (dev server / demo application)
 ui5-test.yaml         UI5 tooling config (test page, any UI5 version)
 ui5-demo.yaml         UI5 tooling config (GitHub Pages build)
