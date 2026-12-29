@@ -174,7 +174,8 @@ async function main() {
 	const svgFont = await buildSvgFont();
 
 	// SVG font -> TTF -> WOFF / WOFF2
-	const ttf = Buffer.from(svg2ttf(svgFont, {}).buffer);
+	// without the time of the build, so the same icons give the same file
+	const ttf = Buffer.from(svg2ttf(svgFont, { ts: 0 }).buffer);
 	const woff = Buffer.from(ttf2woff(ttf).buffer);
 	const woff2 = Buffer.from(await compress(ttf));
 
