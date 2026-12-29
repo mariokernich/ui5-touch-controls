@@ -7,17 +7,59 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # create tags and GitHub releases
-  id-token: write # signs in to npm and signs the provenance (OIDC)
+  contents: read
 
 concurrency:
   group: "publish"
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: Look for a new version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pkg.outputs.version }}
+      is-new: ${{ steps.check.outputs.is-new }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read package name & version
+        id: pkg
+        run: |
+          echo "name=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Check if version is already published
+        id: check
+        run: |
+          if npm view "$PACKAGE" version > /dev/null 2>&1; then
+            echo "is-new=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$PACKAGE is already published - skipping."
+          else
+            echo "is-new=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          PACKAGE: ${{ steps.pkg.outputs.name }}@${{ steps.pkg.outputs.version }}
+
+  # A version on npm cannot be taken back. So everything is tested once more,
+  # in the state that is published, and nothing goes out unless all of it passes.
+  ci:
+    name: CI
+    needs: version
+    if: needs.version.outputs.is-new == 'true'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read # a job that only runs on pull requests asks for it
+
   publish:
     name: Publish npm package & GitHub release
+    needs: [version, ci]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create tags and GitHub releases
+      id-token: write # signs in to npm and signs the provenance (OIDC)
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -31,45 +73,20 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      - name: Read package name & version
-        id: pkg
-        run: |
-          echo "name=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
-          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Check if version is already published
-        id: check
-        run: |
-          if npm view "${{ steps.pkg.outputs.name }}@${{ steps.pkg.outputs.version }}" version > /dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::${{ steps.pkg.outputs.name }}@${{ steps.pkg.outputs.version }} is already published - skipping."
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Install dependencies
-        if: steps.check.outputs.exists == 'false'
         run: pnpm install
 
-      - name: Run checks
-        if: steps.check.outputs.exists == 'false'
-        run: |
-          npm run check:ts
-          npm run check:lint
-
       - name: Publish to npm
-        if: steps.check.outputs.exists == 'false'
         # prepack (clean + fresh build) runs automatically before publish.
         # There is no token: npm trusts this workflow (package settings on
         # npmjs.com, "Trusted Publisher"), by the name of this file
         run: npm publish --provenance --access public
 
       - name: Create GitHub release draft
-        if: steps.check.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
-          TAG="v${{ steps.pkg.outputs.version }}"
           # listed rather than looked up by tag: a draft has no tag yet, and
           # "gh release view" resolves a release through it
           EXISTING=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName')

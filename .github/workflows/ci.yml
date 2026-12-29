@@ -6,10 +6,17 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  # publish.yml runs all of this before it publishes anything
+  workflow_call:
 
+# in a call github.workflow is the name of the caller, so the two runs on main
+# do not cancel each other
 concurrency:
-  group: "ci-${{ github.ref }}"
+  group: "ci-${{ github.workflow }}-${{ github.ref }}"
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 # The job names are what the badges in the README are looked up by - they are
 # matched exactly - so renaming a job means changing its badge as well.
@@ -58,6 +65,22 @@ jobs:
       - name: Lint
         run: npm run check:lint
 
+      # the APIs that are deprecated, which UI5 2 does not have any more
+      - name: Lint for UI5
+        if: ${{ !cancelled() }}
+        run: npm run check:ui5
+
+      # versions, badges, texts: what has to be the same in several places
+      - name: Check what has to match
+        if: ${{ !cancelled() }}
+        run: npm run check:project
+
+      - name: Lint the workflows
+        if: ${{ !cancelled() }}
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -79,6 +102,18 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # the types of the controls and the icon fonts are in the repository, and
+      # the build has just made them again
+      - name: Check that the generated files are up to date
+        run: |
+          npm run build:ts-interfaces
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Generated files are not up to date - run npm run build and npm run build:ts-interfaces, and commit what changes."
+            git status --short
+            git diff
+            exit 1
+          fi
 
   demo:
     name: Demo
@@ -105,6 +140,146 @@ jobs:
       # the build does not fail over a module it leaves out, the page does
       - name: Open every page of the demo
         run: npm run test:demo
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔨 setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      # every other test runs on the sources, an app gets what is on npm
+      - name: Install the package in an app and use it
+        run: npm run test:package
+
+  engines:
+    name: UI tests in ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Safari and Firefox; Chrome is what the UI tests on UI5 run in
+        engine: [WebKit, Firefox]
+    env:
+      UI5_ENGINE: ${{ matrix.engine }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔨 setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install the browser
+        run: npx playwright install --with-deps "${UI5_ENGINE,,}"
+
+      - name: Cache the UI5 framework versions
+        uses: actions/cache@v6
+        with:
+          path: ~/.ui5/framework
+          key: ui5-framework-default
+
+      - name: Run the unit tests, the UI tests and the checks of the look
+        run: npm run test:engine
+
+  pictures:
+    name: Pictures in ${{ matrix.browser }}
+    # there is nothing to compare main with
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the label that approves a change
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Chrome, WebKit]
+    env:
+      UI5_ENGINE: ${{ matrix.browser }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # the state to compare with is in there
+          fetch-depth: 0
+
+      - name: 🔨 setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install the browser
+        if: matrix.browser != 'Chrome'
+        run: npx playwright install --with-deps "${UI5_ENGINE,,}"
+
+      - name: Cache the UI5 framework versions
+        uses: actions/cache@v6
+        with:
+          path: ~/.ui5/framework
+          key: ui5-framework-default
+
+      # asked for now, not taken from the event: the label is put on after the
+      # job has failed, and the event is still the old one when it runs again
+      - name: Look whether a change of the look is approved
+        run: |
+          if gh pr view "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx look-changed; then
+            echo "PICTURES_MAY_DIFFER=true" >> "$GITHUB_ENV"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+      - name: Compare every state of every control with before
+        run: npm run test:pictures
+        env:
+          PICTURES_BASE: origin/${{ github.base_ref }}
+
+      - name: Keep the pictures that differ
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: coverage/pictures/*/changed
+          if-no-files-found: ignore
+
+  dependencies:
+    name: Dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # none with a known vulnerability is added
+      - name: Review the dependencies
+        uses: actions/dependency-review-action@v5.0.1
 
   versions:
     name: Collect UI5 versions

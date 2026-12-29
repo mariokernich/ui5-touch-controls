@@ -333,6 +333,7 @@ export default class OverflowToolbar extends ToolbarBase implements ISized {
 		return (
 			OverflowToolbar.isSpacer(control) ||
 			priority === OverflowToolbarPriority.NeverOverflow ||
+			// ui5lint-disable-next-line no-deprecated-api -- sap.m still takes it, so does this
 			priority === OverflowToolbarPriority.Never
 		);
 	}
@@ -346,6 +347,7 @@ export default class OverflowToolbar extends ToolbarBase implements ISized {
 
 		return (
 			priority === OverflowToolbarPriority.AlwaysOverflow ||
+			// ui5lint-disable-next-line no-deprecated-api -- sap.m still takes it, so does this
 			priority === OverflowToolbarPriority.Always
 		);
 	}
