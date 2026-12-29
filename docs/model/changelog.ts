@@ -35,6 +35,19 @@ export interface Release {
 /** newest first, the order the page shows them in */
 export const releases: Release[] = [
 	{
+		version: "1.8.1",
+		date: "",
+		summary: "A fix for the ComboBox on a phone.",
+		groups: [
+			{
+				kind: "Fixed",
+				items: [
+					"What is typed into a [ComboBox] on a phone is no longer lost after the first letter, and that letter is no longer reported with `change`. A tap anywhere into the field opens the picker now, as in sap.m. Text that gets into the field without a tap, from a scanner for one, stays there.",
+				],
+			},
+		],
+	},
+	{
 		version: "1.8.0",
 		date: "2026-12-29",
 		summary: "The lists of Select and ComboBox make sense without seeing them.",
