@@ -265,7 +265,12 @@ export default class CheckBox extends Control implements ISized {
 			if (valueState === ValueState.Error && interactive) {
 				rm.attr("aria-invalid", "true");
 			}
-			rm.attr("tabindex", interactive ? "0" : "-1");
+			// A read-only control can be reached as well, or nobody at a keyboard
+			// gets to know what it says. A disabled one cannot, and has no -1
+			// either, with which a tap would put the focus on it.
+			if (enabled) {
+				rm.attr("tabindex", "0");
+			}
 
 			rm.openEnd();
 

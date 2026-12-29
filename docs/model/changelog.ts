@@ -37,12 +37,15 @@ export const releases: Release[] = [
 	{
 		version: "1.8.1",
 		date: "",
-		summary: "A fix for the ComboBox on a phone.",
+		summary: "Fixes for the ComboBox on a phone, for the hint of a HoldButton and for read-only controls.",
 		groups: [
 			{
 				kind: "Fixed",
 				items: [
 					"What is typed into a [ComboBox] on a phone is no longer lost after the first letter, and that letter is no longer reported with `change`. A tap anywhere into the field opens the picker now, as in sap.m. Text that gets into the field without a tap, from a scanner for one, stays there.",
+					"The hint to hold a [HoldButton] no longer covers the button where that is at the top of the page. The next tap went to the hint.",
+					"A read-only [CheckBox], [RadioButton] or [Select] can be reached with the Tab key, as in sap.m. Without a mouse there was no way to find out what it says.",
+					"A tap no longer puts the focus on a [CheckBox], [RadioButton], [Select] or [Switch] that is disabled.",
 				],
 			},
 		],

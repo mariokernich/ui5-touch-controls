@@ -269,7 +269,10 @@ export default class Switch extends Control implements ISized {
 			if (!enabled) {
 				rm.attr("aria-disabled", "true");
 			}
-			rm.attr("tabindex", enabled ? "0" : "-1");
+			// not -1 for a disabled one, with which a tap would put the focus on it
+			if (enabled) {
+				rm.attr("tabindex", "0");
+			}
 			rm.openEnd();
 
 			// the label rides in the handle, as in Horizon. Both states are

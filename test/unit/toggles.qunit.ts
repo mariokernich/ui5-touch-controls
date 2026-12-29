@@ -65,8 +65,8 @@ QUnit.test("a disabled or read-only check box does not change", (assert) => {
 		tap(dom(checkBox));
 		keyup(dom(checkBox), " ");
 		assert.notOk(checkBox.getSelected());
-		assert.strictEqual(dom(checkBox).getAttribute("tabindex"), "-1");
 	}
+	assert.strictEqual(dom(disabled).getAttribute("tabindex"), null, "a tap does not put the focus on it");
 	assert.strictEqual(dom(disabled).getAttribute("aria-disabled"), "true");
 	assert.strictEqual(dom(readOnly).getAttribute("aria-readonly"), "true");
 });
