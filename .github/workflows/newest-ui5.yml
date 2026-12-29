@@ -15,6 +15,7 @@ jobs:
   ui:
     name: UI tests on the newest UI5
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       UI5_VERSION: latest
     steps:
