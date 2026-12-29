@@ -115,16 +115,19 @@ async function closed(control: Control): Promise<void> {
  * Runs the test as if on a phone: the picker takes the screen there. The
  * device is asked when the popover is made, so the control is made inside.
  */
-async function onPhone(test: () => Promise<void>): Promise<void> {
+async function onPhone(test: () => Promise<void> | void): Promise<void> {
 	// read-only to an application, which is right; a test plays the device
-	const system = Device.system as { phone: boolean };
-	const phone = system.phone;
+	const system = Device.system as { phone: boolean; desktop: boolean };
+	const { phone, desktop } = system;
 	system.phone = true;
+	// a dialog of UI5 puts the focus into a field on a desktop only
+	system.desktop = false;
 
 	try {
 		await test();
 	} finally {
 		system.phone = phone;
+		system.desktop = desktop;
 	}
 }
 
@@ -489,6 +492,13 @@ function field(comboBox: ComboBox): HTMLInputElement {
 	return comboBox.getDomRef("inner") as HTMLInputElement;
 }
 
+/** the native field the open picker of a phone is typed into */
+function pickerField(comboBox: ComboBox): HTMLInputElement {
+	const input = (popoverOf(comboBox).getSubHeader() as Toolbar).getContent()[0] as Input;
+
+	return input.getFocusDomRef() as HTMLInputElement;
+}
+
 QUnit.test("a key puts the text of its item into the field", (assert) => {
 	const comboBox = place(new ComboBox({ items: fruits(), selectedKey: "cherry" }));
 
@@ -674,6 +684,77 @@ QUnit.test("on a phone the list brings a field to type in, and reports the chang
 		popover.close();
 		await closed(comboBox);
 		assert.strictEqual(log.count("change"), 1, "an unchanged value is not reported again");
+	});
+});
+
+QUnit.test("on a phone a tap into the field opens the whole list, as there is nothing to type in behind it", async (assert) => {
+	await onPhone(async () => {
+		const comboBox = place(new ComboBox({ items: fruits(), value: "ch" }));
+		const log = new EventLog().listen(comboBox, "change");
+
+		tap(field(comboBox));
+		await opened(comboBox);
+
+		assert.deepEqual(texts(comboBox), ["Apple", "Banana", "Cherry"]);
+		await waitFor(
+			() => popoverOf(comboBox).getDomRef()?.contains(document.activeElement) ?? false,
+			"the focus did not get into the picker",
+		);
+		assert.notStrictEqual(
+			document.activeElement,
+			pickerField(comboBox),
+			"the keyboard of the device does not come up over the list",
+		);
+
+		tap(field(comboBox));
+		assert.ok(popoverOf(comboBox).isOpen(), "a second tap does not close it");
+
+		await close(comboBox);
+		assert.strictEqual(log.count("change"), 0);
+	});
+});
+
+QUnit.test("on a phone what is typed into the field itself stays there", async (assert) => {
+	await onPhone(() => {
+		const comboBox = place(new ComboBox({ items: fruits() }));
+		const log = new EventLog().listen(comboBox, "change");
+
+		// a label or the Tab key gets the focus here without a tap
+		field(comboBox).focus();
+		type(field(comboBox), "c");
+		type(field(comboBox), "ch");
+
+		assert.notOk(popoverOf(comboBox)?.isOpen(), "no picker takes the focus after the first letter");
+		assert.strictEqual(document.activeElement, field(comboBox));
+		assert.strictEqual(comboBox.getValue(), "ch");
+		assert.strictEqual(log.count("change"), 0, "half a word is no change");
+
+		commit(field(comboBox));
+		assert.strictEqual(log.count("change"), 1, "it is one like in every other field");
+		assert.strictEqual(log.last("change")?.value, "ch");
+	});
+});
+
+QUnit.test("on a phone what was typed is not reported when the picker opens over it", async (assert) => {
+	await onPhone(async () => {
+		const comboBox = place(new ComboBox({ items: fruits() }));
+		const log = new EventLog().listen(comboBox, "change");
+
+		field(comboBox).focus();
+		type(field(comboBox), "ch");
+		tap(field(comboBox));
+		// the browser reports the field the focus has left
+		commit(field(comboBox));
+		await shown(comboBox);
+
+		assert.strictEqual(pickerField(comboBox).value, "ch", "the picker goes on with it");
+		assert.strictEqual(log.count("change"), 0);
+
+		rows(comboBox)[2].firePress();
+		await closed(comboBox);
+
+		assert.strictEqual(log.count("change"), 1, "what is picked is the change");
+		assert.strictEqual(log.last("change")?.value, "Cherry");
 	});
 });
 

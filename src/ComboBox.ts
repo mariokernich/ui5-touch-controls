@@ -76,9 +76,9 @@ type AriaModalControl = Control & { _setAriaModal?(modal: boolean): void };
  * next field.
  *
  * On a phone the list takes the whole screen, the way
- * <code>sap.m.ComboBox</code> does. The field is behind it there, so the
- * picker brings a field of its own to go on typing in, and the OK button in
- * its bar leads back.
+ * <code>sap.m.ComboBox</code> does, and a tap anywhere into the field opens
+ * it. The field is behind it there, so the picker brings a field of its own to
+ * type in, and the OK button in its bar leads back.
  *
  * @namespace ui5.touch.controls
  */
@@ -464,17 +464,31 @@ export default class ComboBox extends Control implements ISized {
 
 		this.setProperty("value", input.value, true);
 		this.setProperty("selectedKey", this.getSelectedItem()?.getKey() ?? "", true);
-		this.openPicker();
+
+		// The picker of a phone would cover the field with the first letter, and
+		// the rest would be lost. A tap opens the picker before anything can be
+		// typed, so this is for whoever got here without one: with a label, the
+		// Tab key, the arrows of the keyboard of an iPhone, or a scanner. As
+		// with sap.m.ComboBox, the text stays in the field then.
+		if (!Device.system.phone) {
+			this.openPicker();
+		}
 	}
 
 	/** the browser's change: Enter, or the focus leaving after typing */
 	onchange(): void {
+		// The picker of a phone has taken the focus, and the text along with it.
+		// What becomes of it is reported when the picker closes.
+		if (Device.system.phone && this.expanded) {
+			return;
+		}
 		this.commitChange();
 	}
 
 	/**
 	 * Only the arrow opens the whole list - a tap into the text is meant for
-	 * the caret.
+	 * the caret. On a phone the text is typed into the picker, so there the
+	 * whole field opens it.
 	 */
 	ontap(event: Event): void {
 		if (!this.isInteractive()) {
@@ -490,7 +504,11 @@ export default class ComboBox extends Control implements ISized {
 				this.openPicker(true);
 			}
 		} else if (target === this.getInnerInput()) {
-			this.keyboardSupport.open();
+			if (!Device.system.phone) {
+				this.keyboardSupport.open();
+			} else if (!this.expanded) {
+				this.openPicker(true);
+			}
 		}
 	}
 

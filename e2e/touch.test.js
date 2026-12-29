@@ -72,10 +72,10 @@ async function place(build) {
 }
 
 /** A finger, or a mouse, that goes down in the middle of the element and up again. */
-async function tap(selector, pointerType = "touch") {
+async function tap(selector, pointerType = "touch", within = `#${HOST}`) {
 	// the first one: a control can have more than one button, and "$" takes no
 	// selector that fits more than one element since WebdriverIO 10
-	const element = await browser.$$(`#${HOST} ${selector}`)[0];
+	const element = await browser.$$(`${within} ${selector}`)[0];
 	const { x, y } = await element.getLocation();
 	const { width, height } = await element.getSize();
 	const point = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
@@ -237,50 +237,64 @@ describe("on a touch screen", () => {
 });
 
 /**
+ * Makes the browser look like another device, and loads the page anew.
+ *
  * UI5 does some things only on a phone or a tablet, which it tells by the name
  * the browser gives itself. A popover that opens takes the focus for a moment
  * there, for one, and gives it back afterwards.
+ *
+ * @param device "phone" or "tablet" - on Android the one that calls its browser
+ *   "Mobile" is the phone
  */
-describe("on a tablet", () => {
-	before(async () => {
-		await browser.sendCommand("Emulation.setTouchEmulationEnabled", {
-			enabled: true,
-			maxTouchPoints: 5,
-		});
-		const userAgent = await browser.execute(() => navigator.userAgent);
-		await browser.sendCommand("Emulation.setUserAgentOverride", {
-			// an Android device that does not say "Mobile" is a tablet
-			userAgent: userAgent
-				.replace(/\([^)]*\)/, "(Linux; Android 14; Tablet)")
-				.replace("HeadlessChrome", "Chrome"),
-			platform: "Linux armv8l",
-		});
-		await open();
+async function pretendToBe(device) {
+	await browser.sendCommand("Emulation.setTouchEmulationEnabled", {
+		enabled: true,
+		maxTouchPoints: 5,
 	});
+	const userAgent = await browser.execute(() => navigator.userAgent);
+	await browser.sendCommand("Emulation.setUserAgentOverride", {
+		userAgent: userAgent
+			.replace(/\([^)]*\)/, "(Linux; Android 14; K)")
+			.replace("HeadlessChrome", "Chrome")
+			.replace(
+				/(?:Mobile )?Safari/,
+				device === "phone" ? "Mobile Safari" : "Safari",
+			),
+		platform: "Linux armv8l",
+	});
+	await open();
+}
 
-	after(async () => {
-		await browser.sendCommand("Emulation.setTouchEmulationEnabled", {
-			enabled: false,
-		});
-		await browser.sendCommand("Emulation.setUserAgentOverride", {
-			userAgent: "",
-		});
+async function stopPretending() {
+	await browser.sendCommand("Emulation.setTouchEmulationEnabled", {
+		enabled: false,
 	});
+	await browser.sendCommand("Emulation.setUserAgentOverride", {
+		userAgent: "",
+	});
+}
+
+/** What UI5 takes the device for. */
+const seenAs = () =>
+	browser.execute(
+		() =>
+			new Promise((resolve) => {
+				sap.ui.require(["sap/ui/Device"], ({ system }) =>
+					resolve(
+						["phone", "tablet", "desktop"].filter(
+							(name) => system[name],
+						),
+					),
+				);
+			}),
+	);
+
+describe("on a tablet", () => {
+	before(() => pretendToBe("tablet"));
+	after(stopPretending);
 
 	it("UI5 sees the tablet", async () => {
-		expect(
-			await browser.execute(
-				() =>
-					new Promise((resolve) => {
-						sap.ui.require(["sap/ui/Device"], (Device) =>
-							resolve([
-								Device.system.tablet,
-								Device.system.desktop,
-							]),
-						);
-					}),
-			),
-		).toEqual([true, false]);
+		expect(await seenAs()).toEqual(["tablet"]);
 	});
 
 	// The keyboard opens because the field gets the focus, and that is before
@@ -337,4 +351,125 @@ describe("on a tablet", () => {
 			});
 		}
 	}
+});
+
+/**
+ * The list of a ComboBox is a picker over the whole screen there, with a field
+ * of its own. The field of the page is behind it from the first letter on.
+ */
+describe("a ComboBox on a phone", () => {
+	before(() => pretendToBe("phone"));
+	after(stopPretending);
+
+	beforeEach(async () => {
+		await place(`(
+			Button, Keyboard, SegmentedButton, Item, StepInput, Input, TextArea, ComboBox
+		) => {
+			const CoreItem = sap.ui.require("sap/ui/core/Item");
+			window.touchValues = [];
+			return new ComboBox({
+				width: "15rem",
+				items: ["Aachen", "Hamburg", "Hannover"].map(
+					(text) => new CoreItem({ key: text, text })
+				),
+				change: (event) => window.touchValues.push(event.getParameter("value")),
+			});
+		}`);
+		// the picker is part of the page, and has to get above the host
+		await browser.execute((host) => {
+			document.getElementById(host).style.zIndex = "1";
+		}, HOST);
+	});
+
+	/** What the ComboBox has and has reported, and whether the picker is open. */
+	const state = () =>
+		browser.execute(() => ({
+			open: Boolean(
+				window.touchControl.getAggregation("_popover")?.isOpen(),
+			),
+			value: window.touchControl.getValue(),
+			reported: window.touchValues,
+		}));
+
+	/** Waits until the picker is open or closed, and its movement is over. */
+	const waitForPicker = async (open) => {
+		await browser.waitUntil(async () => (await state()).open === open, {
+			timeout: 5000,
+			timeoutMsg: `the picker is not ${open ? "open" : "closed"}`,
+		});
+		await browser.pause(500);
+	};
+
+	/** Taps the row of the open picker with that text. */
+	const tapRow = async (text) => {
+		const id = await browser.execute(
+			(text) =>
+				[...document.querySelectorAll("[role=option]")].find(
+					(row) => row.textContent === text,
+				)?.id,
+			text,
+		);
+		await tap(`#${id}`, "touch", "");
+	};
+
+	it("UI5 sees the phone", async () => {
+		expect(await seenAs()).toEqual(["phone"]);
+	});
+
+	it("a tap into the field opens the picker, without the keyboard of the device", async () => {
+		await tap("input");
+		await waitForPicker(true);
+
+		expect(await state()).toEqual({ open: true, value: "", reported: [] });
+		expect(
+			await browser.execute(() => document.activeElement.tagName),
+		).not.toBe("INPUT");
+
+		await tapRow("Hamburg");
+		await waitForPicker(false);
+
+		expect(await state()).toEqual({
+			open: false,
+			value: "Hamburg",
+			reported: ["Hamburg"],
+		});
+	});
+
+	// A label, the Tab key, the arrows of the keyboard of an iPhone and a scanner
+	// put text into the field without a tap. The picker took the focus after the
+	// first letter once: the rest was lost, and the letter reported as a change.
+	it("no letter is lost where the focus is in the field already", async () => {
+		await browser.execute(() => window.touchControl.focus());
+		await browser.keys(["H", "a", "n"]);
+		await browser.pause(500);
+
+		expect(await state()).toEqual({
+			open: false,
+			value: "Han",
+			reported: [],
+		});
+
+		await browser.keys(["Enter"]);
+		await browser.pause(300);
+
+		expect((await state()).reported).toEqual(["Han"]);
+	});
+
+	it("what was typed before the tap is no change of its own", async () => {
+		await browser.execute(() => window.touchControl.focus());
+		await browser.keys(["H", "a", "n"]);
+		await tap("input");
+		await waitForPicker(true);
+
+		expect(await state()).toEqual({
+			open: true,
+			value: "Han",
+			reported: [],
+		});
+
+		await tapRow("Hannover");
+		await waitForPicker(false);
+
+		expect((await state()).reported).toEqual(["Hannover"]);
+	});
 });

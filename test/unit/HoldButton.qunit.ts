@@ -107,6 +107,32 @@ for (const key of ["Enter", " "]) {
 	});
 }
 
+QUnit.test("the hint does not cover the button, wherever that is", async (assert) => {
+	const { dom } = create();
+	const boxOf = (element: Element) => element.getBoundingClientRect();
+	dom.style.position = "fixed";
+	dom.style.left = "200px";
+
+	for (const place of ["top", "bottom"] as const) {
+		dom.style.top = place === "top" ? "0" : "auto";
+		dom.style.bottom = place === "bottom" ? "0" : "auto";
+		document.querySelectorAll(".sapMMessageToast").forEach((hint) => {
+			hint.remove();
+		});
+
+		pointer(dom, "pointerdown");
+		pointer(dom, "pointerup");
+		await waitFor(() => toast() !== "", "there is no hint");
+
+		const button = boxOf(dom);
+		const hint = boxOf(document.querySelector(".sapMMessageToast") as Element);
+		assert.ok(
+			hint.bottom <= button.top || hint.top >= button.bottom,
+			`at the ${place}: the hint from ${hint.top} to ${hint.bottom}, the button from ${button.top} to ${button.bottom}`,
+		);
+	}
+});
+
 QUnit.test("the focus that leaves lets go of a key", async (assert) => {
 	const { dom, log } = create();
 

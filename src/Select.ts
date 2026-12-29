@@ -379,7 +379,6 @@ export default class Select extends Control implements ISized {
 		render(rm: RenderManager, control: Select) {
 			const enabled = control.getEnabled();
 			const editable = control.getEditable();
-			const interactive = enabled && editable;
 			const selectedItem = control.getSelectedItem();
 
 			openField(rm, control, "sizedSelect", control.expanded);
@@ -391,7 +390,12 @@ export default class Select extends Control implements ISized {
 			} else if (!editable) {
 				rm.attr("aria-readonly", "true");
 			}
-			rm.attr("tabindex", interactive ? "0" : "-1");
+			// A read-only control can be reached as well, or nobody at a keyboard
+			// gets to know what it says. A disabled one cannot, and has no -1
+			// either, with which a tap would put the focus on it.
+			if (enabled) {
+				rm.attr("tabindex", "0");
+			}
 			rm.openEnd();
 
 			// what a label points at, see getIdForLabel; read-only, so no
