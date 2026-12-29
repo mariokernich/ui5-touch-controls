@@ -172,6 +172,10 @@ export default class HoldButton extends Button {
 			my: Popup.Dock.CenterBottom,
 			at: Popup.Dock.CenterTop,
 			offset: "0 -8",
+			// below the button where there is no room above it. Moved into the
+			// page instead, it would lie on the button, and the next attempt
+			// would hit the hint.
+			collision: "fit flip",
 		});
 	}
 
