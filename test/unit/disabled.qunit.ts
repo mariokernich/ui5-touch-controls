@@ -186,6 +186,9 @@ function stroke(pad: SignaturePad): void {
 		clientY: box.top + y,
 	});
 
+	// Firefox knows no pointer of a test, and cannot hold on to it
+	canvas.setPointerCapture = () => undefined;
+
 	pointer(canvas, "pointerdown", at(10, 10));
 	pointer(canvas, "pointermove", at(60, 30));
 	pointer(canvas, "pointerup", at(60, 30));

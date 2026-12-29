@@ -22,6 +22,7 @@ async function open({ theme = "sap_horizon", width = 1280, rtl = false, language
 		"sap-ui-rtl": String(rtl),
 	});
 
+	await browser.engine?.reduceMotion();
 	await browser.setViewport({ width, height: 900 });
 	await browser.url(`${PAGE}?${query}`);
 	await browser.waitUntil(

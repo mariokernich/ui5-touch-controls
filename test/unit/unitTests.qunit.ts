@@ -5,6 +5,7 @@
  */
 import "./reporter";
 import "./library.qunit";
+import "./generic.qunit";
 import "./keyboardLayouts.qunit";
 import "./Button.qunit";
 import "./HoldButton.qunit";
