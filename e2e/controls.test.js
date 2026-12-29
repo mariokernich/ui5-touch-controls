@@ -271,6 +271,98 @@ describe("the controls react", () => {
 	});
 });
 
+describe("the keys that leave the open list of a ComboBox", () => {
+	/**
+	 * Puts a ComboBox next to the area of the page UI5 opens its popovers in,
+	 * where the list is what the Tab key would come to next, and opens it.
+	 *
+	 * @param where on which side of that area, as insertAdjacentElement has it
+	 */
+	async function openNextToPopovers(where) {
+		await browser.execute(
+			(where) =>
+				new Promise((resolve) => {
+					sap.ui.require(
+						["ui5/touch/controls/ComboBox", "sap/ui/core/Item"],
+						(ComboBox, Item) => {
+							const host = document.createElement("div");
+							host.id = "keysTestHost";
+							document.getElementById("sap-ui-static").insertAdjacentElement(where, host);
+
+							window.keysTestValues = [];
+							const comboBox = new ComboBox("keysTest", {
+								items: ["Apple", "Banana", "Cherry"].map((text) => new Item({ key: text, text })),
+								change: (event) => window.keysTestValues.push(event.getParameter("value")),
+							});
+							comboBox.placeAt(host);
+							sap.ui.getCore().applyChanges();
+							comboBox.focus();
+							resolve();
+						},
+					);
+				}),
+			where,
+		);
+		await browser.keys(["a", "n"]);
+		await waitForList("OPEN");
+	}
+
+	const waitForList = (state) =>
+		browser.waitUntil(
+			() =>
+				browser.execute(
+					(state) =>
+						sap.ui.getCore().byId("keysTest-popover-popover")?.oPopup.getOpenState() === state,
+					state,
+				),
+			{ timeoutMsg: `the list is not ${state}` },
+		);
+
+	/** Where the focus is, and what the field has and has reported. */
+	const outcome = () =>
+		browser.execute(() => ({
+			focus: document.getElementById("sap-ui-static").contains(document.activeElement)
+				? "list"
+				: document.activeElement.id === "keysTest-inner"
+					? "field"
+					: "elsewhere",
+			value: document.getElementById("keysTest-inner").value,
+			reported: window.keysTestValues,
+		}));
+
+	afterEach(async () => {
+		await browser.execute(() => {
+			sap.ui.getCore().byId("keysTest")?.destroy();
+			document.getElementById("keysTestHost")?.remove();
+		});
+		await expectNoPageErrors();
+	});
+
+	it("Escape closes it, the text stays and is not reported yet", async () => {
+		await openNextToPopovers("afterend");
+		await browser.keys(["Escape"]);
+		await waitForList("CLOSED");
+
+		expect(await outcome()).toEqual({ focus: "field", value: "an", reported: [] });
+	});
+
+	it("Tab goes on to what comes after the field, not to the list", async () => {
+		await openNextToPopovers("beforebegin");
+		await browser.keys(["Tab"]);
+		await waitForList("CLOSED");
+
+		expect(await outcome()).toEqual({ focus: "elsewhere", value: "an", reported: ["an"] });
+	});
+
+	it("Shift and Tab go to what comes before the field, not to the list", async () => {
+		await openNextToPopovers("afterend");
+		await browser.keys(["Shift", "Tab"]);
+		await waitForList("CLOSED");
+
+		expect(await outcome()).toEqual({ focus: "elsewhere", value: "an", reported: ["an"] });
+	});
+});
+
 describe("the sap.m originals", () => {
 	it("are on the page for every control that replaces one of sap.m", async () => {
 		const fromPage = await browser.execute(() => window.touchTestOriginals);

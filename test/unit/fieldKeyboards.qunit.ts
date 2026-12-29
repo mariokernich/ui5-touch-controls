@@ -20,6 +20,7 @@ import {
 	keydown,
 	pointer,
 	place,
+	placeInDialog,
 	render,
 	setLanguage,
 	tap,
@@ -225,6 +226,57 @@ for (const [name, { create, keys, typed, value }] of Object.entries(FIELDS)) {
 		assert.notOk(isOpen(control), "a read-only field needs none");
 	});
 }
+
+for (const [name, subject] of Object.entries(FIELDS)) {
+	QUnit.test(`${name}: Escape closes the keyboard, the focus stays in the field`, async (assert) => {
+		const control = await withKeyboard(subject.create());
+
+		assert.ok(keydown(native(control), "Escape").defaultPrevented, "the key is used up");
+		await waitFor(() => !isOpen(control), "the keyboard did not close");
+		assert.strictEqual(document.activeElement, native(control));
+		assert.notOk(
+			keydown(native(control), "Escape").defaultPrevented,
+			"without a keyboard to close the key is left to others",
+		);
+	});
+}
+
+QUnit.test("Escape closes the keyboard before the dialog the field is in", async (assert) => {
+	const input = new Input({ showKeyboard: true, keyboard: keyboard() });
+	const dialog = await placeInDialog(input);
+	// isOpen still says yes while the dialog is on its way out
+	const log = new EventLog().listen(dialog, "beforeClose");
+
+	// the dialog has put the focus there already, or into itself
+	(document.activeElement as HTMLElement).blur();
+	await focused(input);
+
+	keydown(native(input), "Escape");
+	await waitFor(() => !isOpen(input), "the keyboard did not close");
+	assert.strictEqual(log.count("beforeClose"), 0, "the first one is for the keyboard");
+
+	keydown(native(input), "Escape");
+	assert.strictEqual(log.count("beforeClose"), 1, "the second one is for the dialog");
+	await waitFor(() => !dialog.isOpen(), "the dialog did not close");
+});
+
+QUnit.test("Escape closes the list of a ComboBox first, then its keyboard", async (assert) => {
+	const comboBox = await withKeyboard(
+		new ComboBox({ items: [new Item({ key: "1", text: "abacus" })] }),
+	);
+	const list = () => comboBox.getAggregation("_popover") as ResponsivePopover | null;
+
+	push(comboBox, "a");
+	await waitFor(() => Boolean(list()?.isOpen()), "the list did not open");
+
+	keydown(native(comboBox), "Escape");
+	await waitFor(() => !list()?.isOpen(), "the list did not close");
+	assert.ok(isOpen(comboBox), "the keyboard stays, typing can go on");
+
+	keydown(native(comboBox), "Escape");
+	await waitFor(() => !isOpen(comboBox), "the keyboard did not close");
+	assert.strictEqual(comboBox.getValue(), "a");
+});
 
 QUnit.test("Escape closes the keyboard, a tap into the field brings it back", async (assert) => {
 	const input = await withKeyboard(new Input());

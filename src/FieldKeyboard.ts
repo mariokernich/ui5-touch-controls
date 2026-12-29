@@ -22,6 +22,16 @@ export interface KeyboardField extends Control {
 	getMaxLength?(): number;
 }
 
+/**
+ * The event UI5 hands to the event handlers, narrowed to what is used here. The
+ * framework adds a mark to it, which tells the controls around the field - a
+ * dialog, say - that the event has already been handled.
+ */
+export interface MarkableEvent extends Event {
+	isMarked(): boolean;
+	setMarked(): void;
+}
+
 /** how a keyboard and its field work together */
 export interface KeyboardHandlers {
 	/**
@@ -100,6 +110,18 @@ export default class FieldKeyboard {
 					setTimeout(() => {
 						this.isPressed = false;
 					}, 0);
+				},
+				// The focus is in the field, so the popover does not get the key.
+				// It looks out for it on the newer releases only, and there a
+				// dialog around the field closed along with it.
+				onsapescape: (event: MarkableEvent) => {
+					// a list the field has open comes first
+					if (event.isMarked() || !this.isOpen()) {
+						return;
+					}
+					event.setMarked();
+					event.preventDefault();
+					this.close();
 				},
 			},
 			this,
