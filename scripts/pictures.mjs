@@ -185,7 +185,7 @@ try {
 		`${taken.length} pictures, compared with \`${base.slice(0, 7)}\`: ${differing.length} differ, ${taken.filter(isNew).length} are of a new control.`,
 		"",
 		...differing.map(({ file, count }) => `- \`${file}\`: ${count} pixels`),
-		...missing.map((file) => `- \`${file}\`: could not be taken of the state before`),
+		...missing.map((file) => `- \`${file}\`: could not be taken of the state before, which may not know it yet`),
 	]);
 	if (now.status !== 0) {
 		console.log(now.log);
@@ -194,7 +194,8 @@ try {
 		console.log(before.log);
 	}
 	const mayDiffer = process.env.PICTURES_MAY_DIFFER === "true";
-	if (differing.length > 0) {
+	const hasChanged = differing.length > 0 || missing.length > 0;
+	if (hasChanged) {
 		report([
 			"",
 			mayDiffer
@@ -202,11 +203,9 @@ try {
 				: "Look at the pictures: before, after, and where they differ. If this is meant to look like that, put the label `look-changed` on the pull request and run the job again.",
 		]);
 	}
+	// without a single picture of before there was no comparison to approve
 	isFine =
-		now.status === 0 &&
-		taken.length > 0 &&
-		missing.length === 0 &&
-		(differing.length === 0 || mayDiffer);
+		now.status === 0 && taken.length > 0 && known.size > 0 && (!hasChanged || mayDiffer);
 } finally {
 	for (const server of servers) {
 		server.kill();
