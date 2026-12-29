@@ -337,6 +337,7 @@ export default class Button extends Control implements ISized {
 	 * stylesheet, and this reads the theme parameter synchronously.
 	 */
 	getButtonColor(type: ButtonType) {
+		// ui5lint-disable-next-line no-deprecated-api -- as deprecated as this method, and stays as long
 		return Parameters.get(`sapButton_${type}_Background`) as string;
 	}
 

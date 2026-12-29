@@ -14,11 +14,14 @@
  */
 
 const { spawn } = require("node:child_process");
+const { join } = require("node:path");
 
 const port = Number(process.env.UI5_PORT ?? 8080);
 const version = process.env.UI5_VERSION ?? "";
 const baseUrl = `http://localhost:${port}`;
 const testPage = "test-resources/ui5/touch/controls/test.html";
+
+const UI5 = join(__dirname, "node_modules/@ui5/cli/bin/ui5.cjs");
 
 /** the running dev server, so onComplete can stop the one onPrepare started */
 let server;
@@ -107,7 +110,6 @@ exports.config = {
 		}
 
 		const args = [
-			"ui5",
 			"serve",
 			"--config",
 			"ui5-test.yaml",
@@ -118,11 +120,14 @@ exports.config = {
 			args.push("--framework-version", version);
 		}
 
-		console.log(`starting ${args.join(" ")}`);
+		console.log(`starting ui5 ${args.join(" ")}`);
 		// the output is kept rather than inherited: a child that writes to the
 		// same stdout holds the stream open, and it is only of interest when
 		// the server does not come up at all
-		server = spawn("npx", args, { stdio: ["ignore", "pipe", "pipe"] });
+		// Not with npx, which puts a shell in between: on Linux only that would
+		// be stopped in the end, and the server would go on, and with it the
+		// process that reads its output.
+		server = spawn(process.execPath, [UI5, ...args], { stdio: ["ignore", "pipe", "pipe"] });
 
 		const log = [];
 		const collect = (chunk) => log.push(String(chunk));

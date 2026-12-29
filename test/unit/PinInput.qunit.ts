@@ -33,12 +33,12 @@ function next(control: PinInput): number {
 	return boxes(control).findIndex((box) => box.classList.contains("sizedPinInputBoxNext"));
 }
 
-/** Runs the test as if in Safari, which the field has something to hide from. */
-function inSafari(test: () => void): void {
+/** Runs the test as if in Safari or as if in another browser, whichever this is. */
+function runIn(isSafari: boolean, test: () => void): void {
 	// read-only to an application, which is right; a test plays the browser
 	const browser = Device.browser as { safari: boolean };
 	const safari = browser.safari;
-	browser.safari = true;
+	browser.safari = isSafari;
 
 	try {
 		test();
@@ -47,39 +47,51 @@ function inSafari(test: () => void): void {
 	}
 }
 
+/** in Safari, which the field has something to hide from */
+const inSafari = (test: () => void) => {
+	runIn(true, test);
+};
+
+/** in a browser that a password may be a password to */
+const outsideOfSafari = (test: () => void) => {
+	runIn(false, test);
+};
+
 QUnit.module("PinInput", {
 	afterEach: cleanUp,
 });
 
 QUnit.test("has a box per digit and tells about every one of them", (assert) => {
-	const pin = place(new PinInput({ length: 4 }));
-	const log = new EventLog().listen(pin, "liveChange", "complete", "change");
+	outsideOfSafari(() => {
+		const pin = place(new PinInput({ length: 4 }));
+		const log = new EventLog().listen(pin, "liveChange", "complete", "change");
 
-	assert.strictEqual(boxes(pin).length, 4);
-	assert.strictEqual(next(pin), 0);
+		assert.strictEqual(boxes(pin).length, 4);
+		assert.strictEqual(next(pin), 0);
 
-	type(native(pin), "1");
-	type(native(pin), "12");
-	assert.strictEqual(filled(pin), 2);
-	assert.strictEqual(next(pin), 2);
-	assert.strictEqual(pin.getValue(), "12");
+		type(native(pin), "1");
+		type(native(pin), "12");
+		assert.strictEqual(filled(pin), 2);
+		assert.strictEqual(next(pin), 2);
+		assert.strictEqual(pin.getValue(), "12");
 
-	type(native(pin), "123");
-	assert.deepEqual(log.names(), ["liveChange", "liveChange", "liveChange"]);
+		type(native(pin), "123");
+		assert.deepEqual(log.names(), ["liveChange", "liveChange", "liveChange"]);
 
-	type(native(pin), "1234");
-	assert.strictEqual(log.count("complete"), 1);
-	assert.deepEqual(log.last("complete"), { value: "1234" });
-	assert.strictEqual(next(pin), 3, "the last box stays the one that is marked");
+		type(native(pin), "1234");
+		assert.strictEqual(log.count("complete"), 1);
+		assert.deepEqual(log.last("complete"), { value: "1234" });
+		assert.strictEqual(next(pin), 3, "the last box stays the one that is marked");
 
-	type(native(pin), "12345");
-	assert.strictEqual(native(pin).value, "1234", "there is no fifth digit");
-	assert.strictEqual(log.count("complete"), 1, "and nothing to complete again");
+		type(native(pin), "12345");
+		assert.strictEqual(native(pin).value, "1234", "there is no fifth digit");
+		assert.strictEqual(log.count("complete"), 1, "and nothing to complete again");
 
-	keydown(native(pin), "Enter");
-	keydown(native(pin), "Enter");
-	assert.strictEqual(log.count("change"), 1);
-	assert.deepEqual(log.last("change"), { value: "1234" });
+		keydown(native(pin), "Enter");
+		keydown(native(pin), "Enter");
+		assert.strictEqual(log.count("change"), 1);
+		assert.deepEqual(log.last("change"), { value: "1234" });
+	});
 });
 
 QUnit.test("takes digits only, also out of what is pasted", (assert) => {
@@ -96,20 +108,22 @@ QUnit.test("takes digits only, also out of what is pasted", (assert) => {
 });
 
 QUnit.test("keeps the digits of a PIN out of the page", (assert) => {
-	const pin = place(new PinInput({ value: "4711" }));
+	outsideOfSafari(() => {
+		const pin = place(new PinInput({ value: "4711" }));
 
-	assert.strictEqual(native(pin).type, "password");
-	assert.strictEqual(native(pin).getAttribute("autocomplete"), "one-time-code");
-	assert.strictEqual(native(pin).value, "4711");
-	assert.strictEqual(filled(pin), 4);
-	assert.notOk(pin.getDomRef()?.outerHTML.includes("4711"), pin.getDomRef()?.outerHTML);
-	assert.strictEqual(pin.getDomRef("boxes")?.textContent, "");
-	assert.strictEqual(pin.getDomRef("boxes")?.getAttribute("aria-hidden"), "true");
+		assert.strictEqual(native(pin).type, "password");
+		assert.strictEqual(native(pin).getAttribute("autocomplete"), "one-time-code");
+		assert.strictEqual(native(pin).value, "4711");
+		assert.strictEqual(filled(pin), 4);
+		assert.notOk(pin.getDomRef()?.outerHTML.includes("4711"), pin.getDomRef()?.outerHTML);
+		assert.strictEqual(pin.getDomRef("boxes")?.textContent, "");
+		assert.strictEqual(pin.getDomRef("boxes")?.getAttribute("aria-hidden"), "true");
 
-	pin.setMasked(false);
-	render();
-	assert.strictEqual(native(pin).type, "text");
-	assert.strictEqual(pin.getDomRef("boxes")?.textContent, "4711");
+		pin.setMasked(false);
+		render();
+		assert.strictEqual(native(pin).type, "text");
+		assert.strictEqual(pin.getDomRef("boxes")?.textContent, "4711");
+	});
 });
 
 QUnit.test("is no password to Safari, which would offer to make one up", (assert) => {

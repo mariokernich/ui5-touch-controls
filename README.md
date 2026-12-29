@@ -19,8 +19,12 @@
 <a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 1.120" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%201.120&label=UI5%201.120"></a>
 <a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 1.124" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%201.124&label=UI5%201.124"></a>
 <a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 1.130" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%201.130&label=UI5%201.130"></a>
+<a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 1.136" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%201.136&label=UI5%201.136"></a>
 <a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 1.140" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%201.140&label=UI5%201.140"></a>
+<a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 1.148" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%201.148&label=UI5%201.148"></a>
 <a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests on UI5 latest" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20on%20UI5%20latest&label=UI5%20latest"></a>
+<a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests in WebKit" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20in%20WebKit&label=Safari"></a>
+<a href="https://github.com/mariokernich/ui5-touch-controls/actions/workflows/ci.yml"><img alt="UI tests in Firefox" src="https://img.shields.io/github/check-runs/mariokernich/ui5-touch-controls/main?nameFilter=UI%20tests%20in%20Firefox&label=Firefox"></a>
 </p>
 
 **Standard UI5 controls, rebuilt for touch — plus the ones `sap.m` is missing.**
@@ -426,7 +430,7 @@ npm install ui5.touch.controls
 ```json
 {
 	"dependencies": {
-		"ui5.touch.controls": "^1.8.0"
+		"ui5.touch.controls": "^1.8.1"
 	}
 }
 ```
@@ -745,6 +749,18 @@ npm test                               # the unit tests and the UI tests togethe
 
 `e2e/touch.test.js` runs in a browser that is told to have a touch screen, and taps with a finger instead of a mouse. UI5 has an event handling of its own on such a device, so a control can react twice to a tap that a mouse shows nothing of.
 
+`e2e/devices.test.js` uses every control the way somebody would on a phone, on a tablet and on a computer with a touch screen: it taps, types, picks a date, draws, and checks what the control reports. A new control needs an entry there, or the test fails.
+
+#### In Safari and Firefox
+
+```sh
+npx playwright install webkit firefox   # once
+npm run test:engine                     # WebKit, the engine of Safari
+UI5_ENGINE=firefox npm run test:engine
+```
+
+These are the same files: the unit tests, the tests with touch and the checks of the look. WebdriverIO only drives a Safari that is installed, so `e2e/engines` gives them what they use of it on top of [Playwright](https://playwright.dev/), whose WebKit runs everywhere.
+
 ### Checks of the look
 
 ```sh
@@ -756,6 +772,28 @@ UI5_VERSION=1.102.17 npm run test:look     # any other release
 
 With `LOOK_SHOTS=<folder>` it saves pictures of the page as well. `.claude/skills` holds two instructions for an AI agent that go with it: `ui-check`, which takes one through measuring and looking at a change, and `ui-review`, which has a second model look at the pictures.
 
+### Pictures of every state
+
+```sh
+npm run test:pictures                        # compares with main, in Chrome
+UI5_ENGINE=webkit npm run test:pictures      # in Safari
+PICTURES_BASE=v1.8.0 npm run test:pictures   # with any other state
+```
+
+`e2e/pictures` takes a picture of every control in every state, light and dark: idle, under the mouse, with the focus, pressed, selected, read-only, disabled, in every value state and every size, and open where there is a list or a calendar. The states are real ones, with a mouse that is moved there and a Tab key that is pressed. `scripts/pictures.mjs` has them taken twice — of the controls as they are on `main` and as they are now, by the same browser on the same machine — and compares them pixel by pixel. No pictures are kept in the repository, where they would be out of date with the next browser.
+
+On a pull request a difference fails the job, and the pictures are attached to the run: before, after, and where they differ. If the change is meant, the label `look-changed` approves it; put it on and run the job again.
+
+Two things hold whatever a control looks like, and fail on their own: the focus is seen, and a disabled control does not react to anything.
+
+### Check of the package
+
+```sh
+npm run test:package
+```
+
+Everything above runs on the sources. This packs the library the way it goes to npm, installs it into an app in JavaScript and one in TypeScript, set up as described under [Installation](#installation), and opens them with every control on the page: served on the newest and the oldest UI5 release, and built. The types are checked as well.
+
 ### Check of the built demo
 
 ```sh
@@ -766,7 +804,11 @@ npm run build:demo && npm run test:demo
 
 ### Continuous integration
 
-The GitHub workflow `ci.yml` runs the unit tests, the UI tests and the checks of the look on every supported UI5 release in parallel, next to the type check, the lint run, the build and the check of the demo. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
+The GitHub workflow `ci.yml` runs the unit tests, the UI tests and the checks of the look on every supported UI5 release in parallel, next to the type check, the lint run, the build, the check of the demo and the check of the package. The unit tests, the tests with touch and the checks of the look also run in WebKit and Firefox, and a pull request is compared with `main` by its pictures. The matrix is not a second list: `scripts/ui5-versions.mjs` reads it from the `start:test*` scripts in `package.json`, so a release is added to CI by adding the script for it.
+
+`npm run check:project` is part of the lint job. It checks what is written down in several places: the version, the badges below, and the texts in all languages. The build job fails if a generated file in the repository is out of date.
+
+`publish.yml` publishes a version as soon as `package.json` on `main` has a new one — after it has run all of `ci.yml` on that state, and only if everything passes. `newest-ui5.yml` runs the tests on the newest UI5 release every Monday, whatever is pinned here, and `codeql.yml` looks for vulnerabilities.
 
 The badges at the top of this file show one job of that workflow each, on `main`. They are looked up by the name of the job — `Types`, `Lint`, `Build`, `UI tests on UI5 1.116` — and the name has to match exactly, so renaming a job means changing its badge with it.
 
@@ -777,7 +819,7 @@ The badges at the top of this file show one job of that workflow each, on `main`
 | `npm run start` | Start the local dev server with livereload and open the demo application |
 | `npm run start:test` | Open the plain test page on the latest UI5 |
 | `npm run start:test:1.102` | Same page on UI5 1.102, the oldest supported release |
-| `npm run start:test:1.108` | Same page on UI5 1.108 (`:1.116`, `:1.120`, `:1.124`, `:1.130` and `:1.140` for the other supported versions) |
+| `npm run start:test:1.108` | Same page on UI5 1.108 (`:1.116`, `:1.120`, `:1.124`, `:1.130`, `:1.136`, `:1.140` and `:1.148` for the other supported versions) |
 | `npm run build` | Build the library into `dist/` |
 | `npm run build:demo` | Build of library and demo with preload bundles (used for the GitHub Pages deployment) |
 | `npm run build:ts-interfaces` | Generate the `*.gen.d.ts` TypeScript interfaces for the controls |
@@ -786,9 +828,14 @@ The badges at the top of this file show one job of that workflow each, on `main`
 | `npm run test:unit` | Run the QUnit unit tests headless |
 | `npm run test:ui` | Run the wdi5 UI tests against the test page (`UI5_VERSION` picks the release) |
 | `npm run test:look` | Measure what the controls look like (`UI5_VERSION` picks the release) |
+| `npm run test:engine` | Run the unit tests, the tests with touch and the checks of the look in WebKit (`UI5_ENGINE=firefox` for Firefox) |
+| `npm run test:pictures` | Compare what every control looks like in every state with `main`, pixel by pixel |
+| `npm run test:package` | Install the package in an app the way it goes to npm, and use it |
 | `npm run test:demo` | Open every page of the demo that `npm run build:demo` has built |
 | `npm run check:ts` | TypeScript type check (`tsc --noEmit`) |
 | `npm run check:lint` | ESLint check for `src`, `docs`, `test`, `e2e`, `scripts` and the three `wdio*.conf.js` |
+| `npm run check:ui5` | UI5 linter: deprecated APIs in `src` and `docs` |
+| `npm run check:project` | Check that versions, badges and texts fit together |
 | `npm run build:icon-font` | Generate the library's icon font (TTF/WOFF/WOFF2 + metadata) from the SVGs in `src/icons` (runs automatically before start/build) |
 | `npm run clean` | Remove `dist` and `coverage` |
 
@@ -802,6 +849,8 @@ test/                 Plain test page (one section per control)
 test/unit/            QUnit unit tests, one module per control
 e2e/                  wdi5 UI tests, and the spec that runs the unit tests headless
 e2e/look/             Checks of what the controls look like
+e2e/pictures/         Pictures of every state of every control
+e2e/engines/          Runs the specs in WebKit and Firefox
 e2e/demo/             Check of the built demo
 scripts/              Build helper scripts
 ui5.yaml              UI5 tooling config (what an app gets that has the package installed)

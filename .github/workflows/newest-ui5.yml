@@ -1,0 +1,42 @@
+name: Newest UI5
+
+# ci.yml tests on releases that are written down, so a pull request does not
+# fail over something that is not in it. This one takes whatever UI5 has
+# released by now, and says so before anybody updates an app and finds out.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: UI tests on the newest UI5
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UI5_VERSION: latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔨 setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Run the unit and UI tests
+        run: npm test
+
+      - name: Check the look
+        if: ${{ !cancelled() }}
+        run: npm run test:look

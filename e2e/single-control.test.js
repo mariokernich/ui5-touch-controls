@@ -77,8 +77,12 @@ describe("one control at a time", () => {
 		await browser.execute((name) => {
 			window.location.hash = name;
 		}, second);
+		// the page hears of it a moment later
+		await browser.waitUntil(
+			async () => (await chosenControl()).endsWith(`: ${second}`),
+			{ timeoutMsg: `the page does not go over to ${second}` },
+		);
 
-		expect(await chosenControl()).toMatch(new RegExp(`: ${second}$`));
 		expect(await sections()).toEqual([second]);
 		expect(
 			await browser.execute(() => window.touchTestReloadMarker === true),

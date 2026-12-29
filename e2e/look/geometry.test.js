@@ -5,8 +5,11 @@
 
 const { OWN_ROWS, open, settle } = require("./page");
 
-/** half a pixel is what the rounding of a browser can make up */
-const TOLERANCE = 0.5;
+/**
+ * half a pixel is what the rounding of a browser can make up, and Safari lays
+ * out in steps of 1/64 of a pixel
+ */
+const TOLERANCE = 0.5 + 1 / 64;
 
 /** the smallest target WCAG 2.2 allows, and the one a finger needs */
 const SMALLEST_TARGET = 24;
