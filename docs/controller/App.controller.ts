@@ -1,8 +1,6 @@
-import Localization from "sap/base/i18n/Localization";
 import type { Select$ChangeEvent } from "sap/m/Select";
 import type { SideNavigation$ItemSelectEvent } from "sap/tnt/SideNavigation";
 import type { Router$RouteMatchedEvent } from "sap/ui/core/routing/Router";
-import Theming from "sap/ui/core/Theming";
 import Device from "sap/ui/Device";
 import type JSONModel from "sap/ui/model/json/JSONModel";
 import type { PageInfo } from "../model/pages";
@@ -14,6 +12,7 @@ import type {
 	SearchField$SuggestEvent,
 } from "sap/m/SearchField";
 import { buildSearchIndex, findPages } from "../model/search";
+import { getReleaseUrl, setLanguage, setTheme } from "../model/ui5";
 
 /** where a report ends up, and what the footer links to */
 const ISSUE_URL =
@@ -136,7 +135,7 @@ export default class App extends BaseController {
 			title: `[${key}] `,
 			body: `<!-- ${this.getText("footerIssueBody")} -->\n\nPage: ${key}\nVersion: ${
 				(this.model.getProperty("/version") as string) ?? ""
-			}\n\n`,
+			}\nUI5: ${this.model.getProperty("/ui5Version") as string}\n\n`,
 		});
 
 		return `${ISSUE_URL}?${parameters.toString()}`;
@@ -188,14 +187,25 @@ export default class App extends BaseController {
 	public onLanguageChange(event: ComboBox$ChangeEvent): void {
 		const language = event.getSource().getSelectedKey();
 		if (language) {
-			Localization.setLanguage(language);
+			setLanguage(language);
 		}
 	}
 
 	public onThemeChange(event: Select$ChangeEvent): void {
 		const theme = event.getParameter("selectedItem")?.getKey();
 		if (theme) {
-			Theming.setTheme(theme);
+			setTheme(theme);
+		}
+	}
+
+	/**
+	 * Opens the page on another release of UI5. There is no switching it while
+	 * it runs, so this loads the page again.
+	 */
+	public onUi5Change(event: Select$ChangeEvent): void {
+		const release = event.getParameter("selectedItem")?.getKey();
+		if (release) {
+			window.location.assign(getReleaseUrl(release));
 		}
 	}
 

@@ -40,3 +40,30 @@ jobs:
       - name: Check the look
         if: ${{ !cancelled() }}
         run: npm run test:look
+
+  # the CDN takes releases down at some point, and the demo offers them
+  demo:
+    name: Demo on the releases of the CDN
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: 🔨 setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Build the library and the demo
+        run: npm run build:demo
+
+      - name: Open every page of the demo
+        run: npm run test:demo

@@ -107,14 +107,65 @@
 					: "sap_horizon",
 			};
 		</script>
-		<script
-			id="sap-ui-bootstrap"
-			src="resources/sap-ui-core.js"
-			data-sap-ui-async="true"
-			data-sap-ui-compat-version="edge"
-			data-sap-ui-on-init="module:sap/ui/core/ComponentSupport"
-			data-sap-ui-resource-roots='{"ui5.touch.controls.demo": "./test-resources/ui5/touch/controls/", "ui5.touch.controls": "./resources/ui5/touch/controls/"}'
-		></script>
+		<script>
+			// The UI5 releases the select in the header offers. The last one is
+			// part of the build and is what the demo runs on by default; the
+			// others are the long-term maintenance releases, which come from the
+			// CDN of OpenUI5. It has no other release for good: they are taken
+			// down about a year after they came out, 1.102 among them. An address
+			// without a patch number is only there for a long-term release, and
+			// leads to its newest patch.
+			(function () {
+				const releases = ["1.108", "1.120", "1.136", "1.148", "1.154"];
+				const bundled = releases[releases.length - 1];
+				const url = new URL(window.location.href);
+				const requested = url.searchParams.get("ui5");
+				// only what is in the list, never an address made of whatever a
+				// link says
+				const current = releases.includes(requested) ? requested : bundled;
+
+				// read by model/ui5.ts
+				window.touchControlsUi5 = { all: releases, bundled, current };
+
+				const script = document.createElement("script");
+				script.id = "sap-ui-bootstrap";
+				script.src =
+					current === bundled
+						? "resources/sap-ui-core.js"
+						: `https://sdk.openui5.org/${current}/resources/sap-ui-core.js`;
+				const settings = {
+					async: "true",
+					"compat-version": "edge",
+					"on-init": "module:sap/ui/core/ComponentSupport",
+					"resource-roots": JSON.stringify({
+						"ui5.touch.controls.demo":
+							"./test-resources/ui5/touch/controls/",
+						"ui5.touch.controls": "./resources/ui5/touch/controls/",
+					}),
+				};
+				for (const [name, value] of Object.entries(settings)) {
+					// 1.108 only knows the names without a hyphen, and the newer
+					// releases warn about those
+					script.setAttribute(
+						`data-sap-ui-${current === "1.108" ? name.replace("-", "") : name}`,
+						value,
+					);
+				}
+				if (current === bundled) {
+					// On the dev server the core is not one file: it writes the tags
+					// of the others into the document, which only a script may do
+					// that is part of the document itself.
+					document.write(script.outerHTML);
+				} else {
+					// a release that cannot be reached must not leave the page empty
+					script.onerror = () => {
+						url.searchParams.delete("ui5");
+						window.location.replace(url);
+					};
+					document.head.append(script);
+				}
+			})();
+		</script>
 		<script
 			async
 			src="https://www.googletagmanager.com/gtag/js?id=G-PNZQK59N70"

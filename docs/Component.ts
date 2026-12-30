@@ -1,6 +1,4 @@
 import IconPool from "sap/ui/core/IconPool";
-import Lib from "sap/ui/core/Lib";
-import Theming from "sap/ui/core/Theming";
 import UIComponent from "sap/ui/core/UIComponent";
 import Device from "sap/ui/Device";
 import JSONModel from "sap/ui/model/json/JSONModel";
@@ -18,6 +16,16 @@ import {
 } from "./model/iconFont";
 import { getLanguageKey } from "./model/language";
 import { getLogoMarkUrl, getLogoUrl } from "./model/theme";
+import {
+	attachThemeApplied,
+	getLibraryVersion,
+	getTheme,
+	getUi5Releases,
+	getUi5Version,
+	provideNavigationListGroup,
+	provideNpmModules,
+	provideThemeVariables,
+} from "./model/ui5";
 
 /**
  * Component of the demo application.
@@ -35,6 +43,9 @@ export default class Component extends UIComponent {
 	};
 
 	public init(): void {
+		// before the root view, which super.init creates
+		provideNavigationListGroup();
+		provideNpmModules();
 		super.init();
 
 		// The icons of the side navigation: one per control, drawn for this
@@ -59,14 +70,15 @@ export default class Component extends UIComponent {
 
 		// state of the shell: theme, language, version and where the
 		// previous/next buttons lead to. The pages read the logo from here too.
+		const ui5 = getUi5Releases();
 		const app = new JSONModel({
 			currentKey: allPages[0].key,
 			previousKey: "",
 			previousText: "",
 			nextKey: "",
 			nextText: "",
-			theme: Theming.getTheme(),
-			logo: getLogoUrl(Theming.getTheme()),
+			theme: getTheme(),
+			logo: getLogoUrl(getTheme()),
 			logoMark: getLogoMarkUrl(),
 			// set from the viewport width by the App controller
 			sideExpanded: false,
@@ -74,7 +86,14 @@ export default class Component extends UIComponent {
 			// BaseController.followDockedKeyboard
 			docked: {},
 			language: getLanguageKey(),
-			version: this.getLibraryVersion(),
+			version: this.getVersion(),
+			ui5Release: ui5.current,
+			ui5Version: getUi5Version(),
+			// newest first; the one that runs says which patch it is
+			ui5Releases: [...ui5.all].reverse().map((release) => ({
+				key: release,
+				text: `UI5 ${release === ui5.current ? getUi5Version() : release}`,
+			})),
 			isPhone: Device.system.phone,
 			isTablet: Device.system.tablet,
 			isMobile: Device.system.phone || Device.system.tablet,
@@ -82,8 +101,10 @@ export default class Component extends UIComponent {
 		this.setModel(app, "app");
 
 		// the theme can also change from outside, e.g. through a URL parameter
-		Theming.attachApplied(() => {
-			const theme = Theming.getTheme();
+		provideThemeVariables();
+		attachThemeApplied(() => {
+			provideThemeVariables();
+			const theme = getTheme();
 			app.setProperty("/theme", theme);
 			app.setProperty("/logo", getLogoUrl(theme));
 		});
@@ -109,15 +130,8 @@ export default class Component extends UIComponent {
 	 * the build replaces - on the dev server it is still the raw placeholder,
 	 * and the version of the demo itself is shown instead.
 	 */
-	private getLibraryVersion(): string {
-		// Lib.all() is missing from the type definitions, but it is the only
-		// way to read the version of a loaded library synchronously
-		const libraries = (
-			Lib as unknown as {
-				all: () => Record<string, { version?: string } | undefined>;
-			}
-		).all();
-		const version = libraries["ui5.touch.controls"]?.version;
+	private getVersion(): string {
+		const version = getLibraryVersion("ui5.touch.controls");
 
 		if (version && !version.includes("$")) {
 			return `v${version}`;

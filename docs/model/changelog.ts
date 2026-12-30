@@ -35,6 +35,19 @@ export interface Release {
 /** newest first, the order the page shows them in */
 export const releases: Release[] = [
 	{
+		version: "1.8.2",
+		date: "",
+		summary: "The demo runs on older UI5 releases.",
+		groups: [
+			{
+				kind: "Demo",
+				items: [
+					"The header has a select for the UI5 release the demo runs on: 1.108, 1.120, 1.136, 1.148 and 1.154. The older ones come from the CDN of OpenUI5.",
+				],
+			},
+		],
+	},
+	{
 		version: "1.8.1",
 		date: "2026-12-29",
 		summary: "Fixes for the ComboBox on a phone, for apps without TypeScript tooling, for the hint of a HoldButton and for read-only controls.",

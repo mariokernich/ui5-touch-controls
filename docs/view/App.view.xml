@@ -51,6 +51,15 @@
 						icon="{app>icon}" />
 				</SearchField>
 				<ToolbarSpacer />
+				<Select
+					id="ui5Release"
+					tooltip="{i18n>ui5Release}"
+					selectedKey="{app>/ui5Release}"
+					items="{app>/ui5Releases}"
+					width="150px"
+					change=".onUi5Change">
+					<core:Item key="{app>key}" text="{app>text}" />
+				</Select>
 				<!-- the languages are named in their own language, so the entries
 				     read the same whichever one is active -->
 				<ComboBox

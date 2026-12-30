@@ -38,6 +38,10 @@ jobs:
       # a page that stays empty must not be published
       - name: Open every page of the demo
         run: npm run test:demo
+        env:
+          # the releases from the CDN are checked in ci.yml: the page must be
+          # published also when the CDN cannot be reached
+          DEMO_UI5: bundled
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
