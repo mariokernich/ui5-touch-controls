@@ -1,7 +1,7 @@
 # Serves the plain test pages in test/ - one page per control, no application
 # around them. They exist to see the controls on the older UI5 versions the
-# library supports, which the demo application cannot do: that one is built
-# against the latest release.
+# library supports. The demo application starts at 1.108, and only offers the
+# releases that are on the CDN.
 specVersion: "4.0"
 metadata:
   name: ui5.touch.controls

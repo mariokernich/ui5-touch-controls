@@ -1,6 +1,7 @@
 import type Dialog from "sap/m/Dialog";
 import MessageToast from "sap/m/MessageToast";
 import type { Slider$LiveChangeEvent } from "sap/m/Slider";
+import type Toolbar from "sap/m/Toolbar";
 import type Event from "sap/ui/base/Event";
 import JSONModel from "sap/ui/model/json/JSONModel";
 import type SizedButton from "ui5/touch/controls/Button";
@@ -112,11 +113,27 @@ export default class OverflowToolbar extends BaseController {
 	public async onOpenDialog(): Promise<void> {
 		// prefixed with the id of the view and a dependent of it, like the
 		// view's own content
-		this.dialog ??= this.loadFragment({
-			name: "ui5.touch.controls.demo.view.OverflowDialog",
-		}) as Promise<Dialog>;
+		this.dialog ??= this.loadDialog();
 
 		(await this.dialog).open();
+	}
+
+	private async loadDialog(): Promise<Dialog> {
+		const dialog = (await this.loadFragment({
+			name: "ui5.touch.controls.demo.view.OverflowDialog",
+		})) as Dialog;
+
+		// from UI5 1.110 on; before that the toolbar stays below the content
+		if (typeof (dialog as { setFooter?: unknown }).setFooter === "function") {
+			const toolbar = dialog.getContent().at(-1) as Toolbar;
+			dialog.removeContent(toolbar);
+			dialog.setFooter(toolbar);
+		} else {
+			// or there would be a gap between the toolbar and the edge
+			dialog.setContentHeight("auto");
+		}
+
+		return dialog;
 	}
 
 	public async onCloseDialog(): Promise<void> {

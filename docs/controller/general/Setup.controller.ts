@@ -20,7 +20,7 @@ export default class Setup extends BaseController {
 					code: `
 {
 	"dependencies": {
-		"ui5.touch.controls": "^1.8.1"
+		"ui5.touch.controls": "^1.8.2"
 	}
 }
 `,

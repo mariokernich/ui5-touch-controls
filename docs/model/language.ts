@@ -1,4 +1,4 @@
-import Localization from "sap/base/i18n/Localization";
+import { getLanguage } from "./ui5";
 
 /**
  * The languages the demo is translated into. Has to stay in sync with the
@@ -31,7 +31,7 @@ export const supportedLanguages = [
  * to the first entry, which is also the fallback of the resource bundle.
  */
 export function getLanguageKey(): string {
-	const language = Localization.getLanguage().toLowerCase().split("-")[0];
+	const language = getLanguage().toLowerCase().split("-")[0];
 
 	return supportedLanguages.includes(language)
 		? language

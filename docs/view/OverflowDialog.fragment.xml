@@ -7,7 +7,11 @@
 	     Of the two toolbars it is the one to reach for here: a dialog is narrow
 	     by nature, and what does not fit moves into the overflow menu instead
 	     of being cut off. The width is fixed so the overflow is there to see
-	     right away. -->
+	     right away.
+
+	     It stands at the end of the content here and is made the footer by the
+	     controller: UI5 has that aggregation from 1.110 on only, and a view that
+	     names it cannot be loaded before that. -->
 	<Dialog
 		title="{i18n>otDialogTitle}"
 		contentWidth="420px"
@@ -19,38 +23,36 @@
 			class="sapUiSmallMargin">
 			<Text text="{i18n>otDialogText}" textAlign="Center" />
 		</VBox>
-		<footer>
-			<tc:OverflowToolbar size="{json>/size}">
-				<tc:Button
-					text="{i18n>btnSave}"
-					icon="sap-icon://save"
-					type="Emphasized"
-					size="{json>/size}"
-					press=".onCloseDialog" />
-				<tc:Button
-					text="{i18n>btnCancel}"
-					icon="sap-icon://decline"
-					size="{json>/size}"
-					press=".onCloseDialog" />
-				<ToolbarSpacer />
-				<tc:Button
-					text="{i18n>btnApprove}"
-					icon="sap-icon://accept"
-					type="Accept"
-					size="{json>/size}"
-					press=".onDemoPress" />
-				<tc:Button
-					text="{i18n>btnReject}"
-					icon="sap-icon://decline"
-					type="Reject"
-					size="{json>/size}"
-					press=".onDemoPress" />
-				<tc:Button
-					text="{i18n>btnHistory}"
-					icon="sap-icon://history"
-					size="{json>/size}"
-					press=".onDemoPress" />
-			</tc:OverflowToolbar>
-		</footer>
+		<tc:OverflowToolbar size="{json>/size}">
+			<tc:Button
+				text="{i18n>btnSave}"
+				icon="sap-icon://save"
+				type="Emphasized"
+				size="{json>/size}"
+				press=".onCloseDialog" />
+			<tc:Button
+				text="{i18n>btnCancel}"
+				icon="sap-icon://decline"
+				size="{json>/size}"
+				press=".onCloseDialog" />
+			<ToolbarSpacer />
+			<tc:Button
+				text="{i18n>btnApprove}"
+				icon="sap-icon://accept"
+				type="Accept"
+				size="{json>/size}"
+				press=".onDemoPress" />
+			<tc:Button
+				text="{i18n>btnReject}"
+				icon="sap-icon://decline"
+				type="Reject"
+				size="{json>/size}"
+				press=".onDemoPress" />
+			<tc:Button
+				text="{i18n>btnHistory}"
+				icon="sap-icon://history"
+				size="{json>/size}"
+				press=".onDemoPress" />
+		</tc:OverflowToolbar>
 	</Dialog>
 </core:FragmentDefinition>

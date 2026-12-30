@@ -64,6 +64,21 @@ for (const file of list(".", /^ui5-.*\.yaml$/)) {
 	compare(`the UI5 version in ${file}`, find(file, /^framework:[^]*?^\s+version: (\S+)/m), devDependencies["@openui5/types"]);
 }
 
+// the release the demo has in its build is the last one its header offers
+compare(
+	"the last UI5 release in docs/index.html",
+	JSON.parse(find("docs/index.html", /const releases = (\[[^\]]+\])/)).at(-1),
+	devDependencies["@openui5/types"].split(".").slice(0, 2).join("."),
+);
+
+// the older releases of UI5 have these variables only because the demo asks for them
+const provided = find("docs/model/ui5.ts", /const THEME_VARIABLES = \[([^\]]+)\]/).match(/\w+/g);
+for (const [, name] of read("docs/css/style.css").matchAll(/var\(--(sap\w+)\)/g)) {
+	if (!provided.includes(name)) {
+		wrong.push(`docs/model/ui5.ts does not provide --${name}, which docs/css/style.css uses`);
+	}
+}
+
 // a badge is looked up by the name of its job, and is grey without it
 const workflow = read(".github/workflows/ci.yml");
 const jobs = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].flatMap(([, name]) => {

@@ -430,7 +430,7 @@ npm install ui5.touch.controls
 ```json
 {
 	"dependencies": {
-		"ui5.touch.controls": "^1.8.1"
+		"ui5.touch.controls": "^1.8.2"
 	}
 }
 ```
@@ -708,7 +708,9 @@ pnpm install
 npm run start
 ```
 
-This starts the dev server (`ui5 serve` with `ui5-docs.yaml`) and opens the demo application. The demo is a standalone UI5 app in `docs/`: `Component.ts` and `manifest.json` wire the router, `view/` holds one XML view per page and `controller/` the matching controllers. The shell (side navigation, theme switcher, previous/next) lives in `view/App.view.xml`, the page list in `model/pages.ts`. It always runs against the latest UI5.
+This starts the dev server (`ui5 serve` with `ui5-docs.yaml`) and opens the demo application. The demo is a standalone UI5 app in `docs/`: `Component.ts` and `manifest.json` wire the router, `view/` holds one XML view per page and `controller/` the matching controllers. The shell (side navigation, theme switcher, previous/next) lives in `view/App.view.xml`, the page list in `model/pages.ts`. It runs on the UI5 release of `ui5-docs.yaml` by default.
+
+The select in the header opens the page on another release, and `?ui5=1.120` in the address does the same. Those releases come from the CDN of OpenUI5, which only keeps the long-term maintenance ones for good: 1.108, 1.120, 1.136 and 1.148. The library itself runs from 1.102 on, but 1.102 is no longer on the CDN — `npm run start:test:1.102` shows the controls on it. The list is in `docs/index.html`, and what the demo needs to run on an older release in `docs/model/ui5.ts`. When the UI5 version of the project is raised, the last entry of the list goes along; `npm run check:project` says so.
 
 ### Test pages
 
@@ -800,7 +802,7 @@ Everything above runs on the sources. This packs the library the way it goes to 
 npm run build:demo && npm run test:demo
 ```
 
-`e2e/demo` opens every page of the demo in `dist/`, served as plain files the way GitHub Pages does it, and checks that the page is there and that no file is missing. The build only warns about an npm module it leaves out, and the dev server makes one up on request, so neither notices. The check runs in `ci.yml`, and in `deploy-pages.yml` before anything is published.
+`e2e/demo` opens every page of the demo in `dist/`, served as plain files the way GitHub Pages does it, and checks that the page is there and that no file is missing. The build only warns about an npm module it leaves out, and the dev server makes one up on request, so neither notices. It does so on every UI5 release the header offers, all at the same time; `DEMO_UI5=1.108` checks a single one and `DEMO_UI5=bundled` the one in the build, which needs no CDN. The check runs in `ci.yml`, once a week in `newest-ui5.yml`, and on the bundled release in `deploy-pages.yml` before anything is published.
 
 ### Continuous integration
 
@@ -831,7 +833,7 @@ The badges at the top of this file show one job of that workflow each, on `main`
 | `npm run test:engine` | Run the unit tests, the tests with touch and the checks of the look in WebKit (`UI5_ENGINE=firefox` for Firefox) |
 | `npm run test:pictures` | Compare what every control looks like in every state with `main`, pixel by pixel |
 | `npm run test:package` | Install the package in an app the way it goes to npm, and use it |
-| `npm run test:demo` | Open every page of the demo that `npm run build:demo` has built |
+| `npm run test:demo` | Open every page of the demo that `npm run build:demo` has built, on every UI5 release it offers (`DEMO_UI5` picks one) |
 | `npm run check:ts` | TypeScript type check (`tsc --noEmit`) |
 | `npm run check:lint` | ESLint check for `src`, `docs`, `test`, `e2e`, `scripts` and the three `wdio*.conf.js` |
 | `npm run check:ui5` | UI5 linter: deprecated APIs in `src` and `docs` |
