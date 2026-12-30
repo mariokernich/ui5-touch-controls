@@ -36,8 +36,8 @@ export interface Release {
 export const releases: Release[] = [
 	{
 		version: "1.8.2",
-		date: "",
-		summary: "The demo runs on older UI5 releases.",
+		date: "2026-12-30",
+		summary: "The demo runs on older UI5 releases. The library itself is the same as in 1.8.1.",
 		groups: [
 			{
 				kind: "Demo",
